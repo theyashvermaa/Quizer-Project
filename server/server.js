@@ -4,6 +4,7 @@ const cors    = require('cors');
 const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 const groupRoutes = require("./routes/groupRoutes");
+const quizRoutes = require("./routes/quizRoutes");
 
 dotenv.config();
 
@@ -14,6 +15,7 @@ app.use(cors());
 app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api/groups', groupRoutes);
+app.use('/api/quizzes', quizRoutes);
 
 app.get('/api/health', (req, res) =>{
     res.status(200).json({
