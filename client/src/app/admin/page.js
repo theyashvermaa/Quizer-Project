@@ -1,19 +1,23 @@
 
 'use client';
 
+import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Users, ClipboardList, Activity } from 'lucide-react';
+import { Users, ClipboardList, Activity, ArrowRight } from 'lucide-react';
 
 import { useAuth } from '@/context/AuthContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import InteractiveBackground from '@/components/InteractiveBackground';
 import Navbar from '@/components/Navbar';
 
+const ADMIN_ROLES = ['admin'];
+
 const adminFeatures = [
     {
         title: 'Groups',
         description: 'Create and manage student groups, invite members, and organize your classrooms.',
-        icon: Users
+        icon: Users,
+        href: '/admin/groups'
     },
     {
         title: 'Quizzes',
@@ -31,7 +35,7 @@ export default function AdminDashboard() {
     const { user } = useAuth();
 
     return (
-        <ProtectedRoute allowedRoles={['admin']}>
+        <ProtectedRoute allowedRoles={ADMIN_ROLES}>
             <main className="relative min-h-screen text-fg">
                 <InteractiveBackground />
                 <Navbar />
@@ -44,7 +48,7 @@ export default function AdminDashboard() {
                         transition={{ duration: 0.45 }}
                         className="bg-surface/90 backdrop-blur-md border border-border rounded-2xl shadow-xl p-8 mb-10"
                     >
-                        <p className="text-sm text-primary font-semibold mb-2">
+                        <p className="text-sm text-accent font-semibold mb-2">
                             ADMIN DASHBOARD
                         </p>
 
@@ -60,30 +64,51 @@ export default function AdminDashboard() {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         {adminFeatures.map((feature, index) => {
                             const Icon = feature.icon;
-
-                            return (
+                            const cardContent = (
                                 <motion.div
-                                    key={feature.title}
                                     initial={{ opacity: 0, y: 20 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     transition={{
                                         duration: 0.45,
                                         delay: index * 0.12
                                     }}
-                                    className="bg-surface/90 backdrop-blur-md border border-border rounded-2xl p-6 shadow-lg hover:-translate-y-1 transition-transform"
+                                    className="h-full bg-surface/90 backdrop-blur-md border border-border rounded-2xl p-6 shadow-lg hover:-translate-y-1 transition-transform flex flex-col justify-between"
                                 >
-                                    <div className="w-12 h-12 rounded-xl bg-primary/15 text-primary flex items-center justify-center mb-5">
-                                        <Icon size={24} />
+                                    <div>
+                                        <div className="w-12 h-12 rounded-xl bg-primary/20 text-accent flex items-center justify-center mb-5">
+                                            <Icon size={24} />
+                                        </div>
+
+                                        <h2 className="text-xl font-bold mb-3">
+                                            {feature.title}
+                                        </h2>
+
+                                        <p className="text-sm text-fg-muted leading-relaxed">
+                                            {feature.description}
+                                        </p>
                                     </div>
 
-                                    <h2 className="text-xl font-bold mb-3">
-                                        {feature.title}
-                                    </h2>
-
-                                    <p className="text-sm text-fg-muted leading-relaxed">
-                                        {feature.description}
-                                    </p>
+                                    {feature.href ? (
+                                        <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-accent">
+                                            Open {feature.title}
+                                            <ArrowRight size={15} />
+                                        </span>
+                                    ) : (
+                                        <span className="mt-5 inline-block text-xs font-medium text-fg-muted">
+                                            Coming next
+                                        </span>
+                                    )}
                                 </motion.div>
+                            );
+
+                            return feature.href ? (
+                                <Link key={feature.title} href={feature.href} className="block h-full">
+                                    {cardContent}
+                                </Link>
+                            ) : (
+                                <div key={feature.title} className="h-full">
+                                    {cardContent}
+                                </div>
                             );
                         })}
                     </div>
