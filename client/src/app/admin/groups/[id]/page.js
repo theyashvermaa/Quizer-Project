@@ -10,6 +10,7 @@ import api from '@/lib/api';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import InteractiveBackground from '@/components/InteractiveBackground';
 import Navbar from '@/components/Navbar';
+import { DetailSkeleton } from '@/components/Skeleton';
 
 const ADMIN_ROLES = ['admin'];
 
@@ -86,10 +87,7 @@ export default function AdminGroupDetailPage() {
                     </Link>
 
                     {loading ? (
-                        <div className="text-center py-20 text-fg-muted">
-                            <div className="w-10 h-10 border-4 border-primary/30 border-t-primary rounded-full animate-spin mx-auto mb-4" />
-                            Loading group details...
-                        </div>
+                        <DetailSkeleton />
                     ) : !group ? (
                         <div className="bg-surface/90 backdrop-blur-md border border-border rounded-2xl p-10 text-center">
                             <p className="text-red-600 font-medium">{error || 'Group not found.'}</p>

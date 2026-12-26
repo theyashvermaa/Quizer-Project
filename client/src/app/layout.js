@@ -1,6 +1,7 @@
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '@/context/ThemeContext';
+import { LoadingProvider } from '@/context/LoadingContext';
 import { AuthProvider } from '@/context/AuthContext';
 
 const geistSans = Geist({
@@ -27,9 +28,11 @@ export default function RootLayout({ children }) {
         >
             <body className="min-h-full flex flex-col">
                 <ThemeProvider>
-                    <AuthProvider>
-                        {children}
-                    </AuthProvider>
+                    <LoadingProvider>
+                        <AuthProvider>
+                            {children}
+                        </AuthProvider>
+                    </LoadingProvider>
                 </ThemeProvider>
             </body>
         </html>

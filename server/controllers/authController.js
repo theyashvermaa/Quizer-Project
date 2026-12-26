@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require("../models/User");
+const { validateStrongPassword } = require("../utils/passwordValidator");
 
 // GENERATING UNIQUE TOKEN FOR LOGGED IN USER
 const generateToken = (id) =>{
@@ -25,6 +26,14 @@ const register = async(req, res) => {
             success: false,
             message: "Name, Email, Password are Required!!"
         });
+        }
+
+        const passwordCheck = validateStrongPassword(password);
+        if(!passwordCheck.valid){
+            return res.status(400).json({
+                success: false,
+                message: passwordCheck.message
+            });
         }
 
         // MAKING THE ENTERED EMAIL - LOWER CASE - TO AVOID CASE SENSTIVITY
@@ -152,7 +161,12 @@ const getMe = async(req, res) => {
     try{
         return res.status(200).json({
             success: true,
-            user: req.user
+            user: {
+                id: req.user._id,
+                name: req.user.name,
+                email: req.user.email,
+                role: req.user.role
+            }
         });
 
     }catch(error){
@@ -165,4 +179,83 @@ const getMe = async(req, res) => {
     }
 };
 
-module.exports = { register, login, getMe};
+// UPDATE PROFILE CONTROLLER: Allows logged-in user to update name and optionally password
+const updateProfile = async(req, res) => {
+    try{
+        const { name, currentPassword, newPassword } = req.body || {};
+
+        const user = await User.findById(req.user._id).select('+password');
+        if(!user){
+            return res.status(404).json({
+                success: false,
+                message: "User Not Found!"
+            });
+        }
+
+        if(name !== undefined){
+            if(typeof name !== 'string' || !name.trim()){
+                return res.status(400).json({
+                    success: false,
+                    message: "Name Cannot Be Empty!"
+                });
+            }
+            user.name = name.trim();
+        }
+
+        if(newPassword !== undefined && newPassword !== ''){
+            if(typeof currentPassword !== 'string' || !currentPassword){
+                return res.status(400).json({
+                    success: false,
+                    message: "Current Password Is Required To Set A New Password!"
+                });
+            }
+            const passwordCheck = validateStrongPassword(newPassword);
+            if(!passwordCheck.valid){
+                return res.status(400).json({
+                    success: false,
+                    message: passwordCheck.message
+                });
+            }
+
+            const isMatch = await user.matchPassword(currentPassword);
+            if(!isMatch){
+                return res.status(401).json({
+                    success: false,
+                    message: "Current Password Is Incorrect!"
+                });
+            }
+
+            user.password = newPassword;
+        }
+
+        await user.save();
+
+        return res.status(200).json({
+            success: true,
+            message: "Profile Updated Successfully!",
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+                role: user.role
+            }
+        });
+
+    }catch(error){
+        console.error("Update Profile Error:", error);
+
+        if(error.name === 'ValidationError'){
+            return res.status(400).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error!"
+        });
+    }
+};
+
+module.exports = { register, login, getMe, updateProfile };

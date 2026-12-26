@@ -148,7 +148,7 @@ const getQuizById = async(req, res) => {
 
         // ADMIN: Fetch quiz with correct answers
         if(req.user.role === 'admin') {
-            const quiz = await Quiz.findById(id).select('+questions.correctIndex').populate('group', 'name inviteCode').populate('createdBy', 'name email');
+            const quiz = await Quiz.findById(id).select('+questions.correctIndex +questions.correctNumber +questions.numericMin +questions.numericMax').populate('group', 'name inviteCode').populate('createdBy', 'name email');
 
             if(!quiz) {
                 return res.status(404).json({

@@ -4,6 +4,7 @@ import InteractiveBackground from '@/components/InteractiveBackground';
 import Navbar from '@/components/Navbar';
 import BrandLogo from '@/components/BrandLogo';
 import InteractiveTitle from '@/components/InteractiveTitle';
+import CurrentYear from '@/components/CurrentYear';
 
 export default function Home() {
     return (
@@ -67,7 +68,7 @@ export default function Home() {
 
             {/* Footer */}
             <p className="relative z-10 text-center pb-6 text-xs text-fg-muted">
-                © {new Date().getFullYear()} Quizer. All rights reserved.
+                © <CurrentYear /> Quizer. All rights reserved.
             </p>
 
         </main>

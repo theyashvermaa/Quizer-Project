@@ -163,7 +163,7 @@ const startAttempt = async(req, res) => {
 const saveAnswer = async(req, res) => {
     try{
         const attemptId = req.params.attemptId;
-        const {questionId, selectedIndex} = req.body || {};
+        const {questionId, selectedIndex, numericAnswer} = req.body || {};
 
         if(!mongoose.Types.ObjectId.isValid(attemptId) ||
             !mongoose.Types.ObjectId.isValid(questionId)){
@@ -220,12 +220,27 @@ const saveAnswer = async(req, res) => {
             });
         }
 
-        if (selectedIndex !== null && (!Number.isInteger(selectedIndex) || 
-            selectedIndex < 0 || selectedIndex >= question.options.length)){
-            return res.status(400).json({
-                success: false,
-                message: "Invalid Selected Option!"
-            });
+        const isNumeric = question.type === 'numeric';
+
+        if (isNumeric) {
+            if (
+                numericAnswer !== null &&
+                numericAnswer !== undefined &&
+                (typeof numericAnswer !== 'number' || !Number.isFinite(numericAnswer))
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Numeric Answer Must Be A Valid Number!"
+                });
+            }
+        } else {
+            if (selectedIndex !== null && (!Number.isInteger(selectedIndex) || 
+                selectedIndex < 0 || selectedIndex >= question.options.length)){
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid Selected Option!"
+                });
+            }
         }
 
          // Update Existing Answer or Push New Answer
@@ -234,12 +249,27 @@ const saveAnswer = async(req, res) => {
         );
 
         if (existingAnswer) {
-            existingAnswer.selectedIndex = selectedIndex;
+            if (isNumeric) {
+                existingAnswer.numericAnswer = numericAnswer === undefined ? null : numericAnswer;
+                existingAnswer.selectedIndex = null;
+            } else {
+                existingAnswer.selectedIndex = selectedIndex;
+                existingAnswer.numericAnswer = null;
+            }
         } else {
-            attempt.answers.push({
-                questionId,
-                selectedIndex
-            });
+            attempt.answers.push(
+                isNumeric
+                    ? {
+                        questionId,
+                        numericAnswer: numericAnswer === undefined ? null : numericAnswer,
+                        selectedIndex: null
+                    }
+                    : {
+                        questionId,
+                        selectedIndex,
+                        numericAnswer: null
+                    }
+            );
         }
 
         await attempt.save();
@@ -300,7 +330,7 @@ const submitAttempt = async (req, res) => {
         }
 
         // Fetch Quiz with Correct Answers
-        const quiz = await Quiz.findById(attempt.quiz).select('+questions.correctIndex');
+        const quiz = await Quiz.findById(attempt.quiz).select('+questions.correctIndex +questions.correctNumber +questions.numericMin +questions.numericMax');
 
         if (!quiz) {
             return res.status(404).json({
@@ -315,7 +345,7 @@ const submitAttempt = async (req, res) => {
         attempt.answers.forEach(answer => {
             answerMap.set(
                 answer.questionId.toString(),
-                answer.selectedIndex
+                answer
             );
         });
 
@@ -326,12 +356,41 @@ const submitAttempt = async (req, res) => {
         quiz.questions.forEach(question => {
             totalMarks += question.marks;
 
-            const selectedIndex = answerMap.get(
+            const studentAnswer = answerMap.get(
                 question._id.toString()
             );
 
-            if (selectedIndex !== undefined && selectedIndex !== null && selectedIndex === question.correctIndex){
-                score += question.marks;
+            if (!studentAnswer) return;
+
+            if (question.type === 'numeric') {
+                const value = studentAnswer.numericAnswer;
+                if (value === undefined || value === null) return;
+
+                const hasRange =
+                    question.numericMin !== undefined &&
+                    question.numericMin !== null &&
+                    question.numericMax !== undefined &&
+                    question.numericMax !== null;
+
+                if (hasRange) {
+                    if (
+                        value >= question.numericMin - 1e-9 &&
+                        value <= question.numericMax + 1e-9
+                    ) {
+                        score += question.marks;
+                    }
+                } else if (
+                    question.correctNumber !== undefined &&
+                    question.correctNumber !== null &&
+                    Math.abs(value - question.correctNumber) <= 1e-9
+                ) {
+                    score += question.marks;
+                }
+            } else {
+                const selectedIndex = studentAnswer.selectedIndex;
+                if (selectedIndex !== undefined && selectedIndex !== null && selectedIndex === question.correctIndex){
+                    score += question.marks;
+                }
             }
         });
 

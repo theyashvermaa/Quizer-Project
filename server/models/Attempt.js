@@ -9,8 +9,12 @@ const answerSchema = new mongoose.Schema({
         type: Number, 
         min: 0,
         default: null
+    },
+    numericAnswer: {
+        type: Number,
+        default: null
     }
-});
+}, { _id: false });
 
 const attemptSchema = new mongoose.Schema({
     quiz: {

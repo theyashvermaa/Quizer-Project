@@ -9,6 +9,7 @@ import api from '@/lib/api';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import InteractiveBackground from '@/components/InteractiveBackground';
 import Navbar from '@/components/Navbar';
+import { CardGridSkeleton } from '@/components/Skeleton';
 
 const ADMIN_ROLES = ['admin'];
 
@@ -105,7 +106,7 @@ export default function AdminGroupsPage() {
                                 <input
                                     id="group-name"
                                     type="text"
-                                    placeholder="e.g. KCC CSE – 4th Year"
+                                    placeholder="e.g. Group A or Batch 2026"
                                     value={name}
                                     onChange={(e) => setName(e.target.value)}
                                     required
@@ -120,7 +121,7 @@ export default function AdminGroupsPage() {
                                 <input
                                     id="group-desc"
                                     type="text"
-                                    placeholder="e.g. DBMS Section A Batch"
+                                    placeholder="e.g. Short description of this group"
                                     value={description}
                                     onChange={(e) => setDescription(e.target.value)}
                                     className="w-full rounded-lg border border-border bg-bg px-4 py-2.5 text-fg placeholder:text-fg-muted outline-none focus:ring-2 focus:ring-primary/50 transition"
@@ -153,10 +154,7 @@ export default function AdminGroupsPage() {
                     )}
 
                     {loading ? (
-                        <div className="text-center py-16 text-fg-muted">
-                            <div className="w-10 h-10 border-4 border-primary/30 border-t-primary rounded-full animate-spin mx-auto mb-4" />
-                            Loading your groups...
-                        </div>
+                        <CardGridSkeleton count={3} />
                     ) : groups.length === 0 ? (
                         <div className="bg-surface/80 backdrop-blur-md border border-border rounded-2xl p-12 text-center">
                             <Users size={36} className="mx-auto text-accent mb-3" />

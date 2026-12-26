@@ -14,9 +14,14 @@ import Navbar from '@/components/Navbar';
 const ADMIN_ROLES = ['admin'];
 
 const createEmptyQuestion = () => ({
+    type: 'mcq',
     text: '',
     options: ['', '', '', ''],
     correctIndex: 0,
+    numericMode: 'exact', // 'exact' | 'range'
+    correctNumber: '',
+    numericMin: '',
+    numericMax: '',
     marks: 1,
 });
 
@@ -39,6 +44,8 @@ export default function NewQuizPage() {
     const [deadline, setDeadline] = useState(getDefaultDeadline);
     const [maxTabSwitches, setMaxTabSwitches] = useState(3);
     const [showResults, setShowResults] = useState(true);
+    const [marksMode, setMarksMode] = useState('all'); // 'all' | 'manual'
+    const [globalMarks, setGlobalMarks] = useState(1);
     const [questions, setQuestions] = useState([createEmptyQuestion()]);
 
     const [submitting, setSubmitting] = useState(false);
@@ -103,7 +110,27 @@ export default function NewQuizPage() {
     };
 
     const addQuestion = () => {
-        setQuestions((prev) => [...prev, createEmptyQuestion()]);
+        setQuestions((prev) => [
+            ...prev,
+            {
+                ...createEmptyQuestion(),
+                marks: marksMode === 'all' ? Number(globalMarks) || 1 : 1,
+            },
+        ]);
+    };
+
+    const handleGlobalMarksChange = (value) => {
+        setGlobalMarks(value);
+        const numeric = Number(value) || 1;
+        setQuestions((prev) => prev.map((q) => ({ ...q, marks: numeric })));
+    };
+
+    const handleMarksModeChange = (mode) => {
+        setMarksMode(mode);
+        if (mode === 'all') {
+            const numeric = Number(globalMarks) || 1;
+            setQuestions((prev) => prev.map((q) => ({ ...q, marks: numeric })));
+        }
     };
 
     const removeQuestion = (qIndex) => {
@@ -121,12 +148,37 @@ export default function NewQuizPage() {
             return;
         }
 
-        const cleanedQuestions = questions.map((q) => ({
-            text: q.text.trim(),
-            options: q.options.map((opt) => opt.trim()),
-            correctIndex: Number(q.correctIndex),
-            marks: Number(q.marks) || 1,
-        }));
+        const cleanedQuestions = questions.map((q) => {
+            const marksValue = marksMode === 'all' ? Number(globalMarks) || 1 : Number(q.marks) || 1;
+            if (q.type === 'numeric') {
+                if (q.numericMode === 'range') {
+                    return {
+                        type: 'numeric',
+                        text: q.text.trim(),
+                        options: [],
+                        numericMin: q.numericMin === '' ? NaN : Number(q.numericMin),
+                        numericMax: q.numericMax === '' ? NaN : Number(q.numericMax),
+                        marks: marksValue,
+                    };
+                }
+                return {
+                    type: 'numeric',
+                    text: q.text.trim(),
+                    options: [],
+                    correctNumber: q.correctNumber === '' ? NaN : Number(q.correctNumber),
+                    numericMin: null,
+                    numericMax: null,
+                    marks: marksValue,
+                };
+            }
+            return {
+                type: 'mcq',
+                text: q.text.trim(),
+                options: q.options.map((opt) => opt.trim()),
+                correctIndex: Number(q.correctIndex),
+                marks: marksValue,
+            };
+        });
 
         for (let i = 0; i < cleanedQuestions.length; i++) {
             const q = cleanedQuestions[i];
@@ -134,9 +186,25 @@ export default function NewQuizPage() {
                 setError(`Question ${i + 1} is missing its text.`);
                 return;
             }
-            if (q.options.length < 2 || q.options.some((opt) => !opt)) {
-                setError(`Question ${i + 1} needs at least 2 non-empty options.`);
-                return;
+            if (q.type === 'numeric') {
+                if (questions[i].numericMode === 'range') {
+                    if (!Number.isFinite(q.numericMin) || !Number.isFinite(q.numericMax)) {
+                        setError(`Question ${i + 1} needs valid minimum and maximum numbers.`);
+                        return;
+                    }
+                    if (q.numericMin > q.numericMax) {
+                        setError(`Question ${i + 1} minimum cannot be greater than maximum.`);
+                        return;
+                    }
+                } else if (!Number.isFinite(q.correctNumber)) {
+                    setError(`Question ${i + 1} needs a valid numeric answer.`);
+                    return;
+                }
+            } else {
+                if (q.options.length < 2 || q.options.some((opt) => !opt)) {
+                    setError(`Question ${i + 1} needs at least 2 non-empty options.`);
+                    return;
+                }
             }
         }
 
@@ -173,7 +241,7 @@ export default function NewQuizPage() {
                 <InteractiveBackground />
                 <Navbar />
 
-                <section className="relative z-10 max-w-4xl mx-auto px-6 py-10">
+                <section className="relative z-10 w-full px-6 sm:px-10 py-10">
                     <Link
                         href="/admin/quizzes"
                         className="inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline mb-6"
@@ -231,7 +299,7 @@ export default function NewQuizPage() {
                                         <input
                                             id="quiz-title"
                                             type="text"
-                                            placeholder="e.g. DBMS Assessment – Test 01"
+                                            placeholder="e.g. Assessment – Test 01"
                                             value={title}
                                             onChange={(e) => setTitle(e.target.value)}
                                             required
@@ -328,6 +396,52 @@ export default function NewQuizPage() {
                                         Allow students to view their score immediately after submission
                                     </span>
                                 </label>
+
+                                {/* Marks Allocation Mode */}
+                                <div className="pt-4 border-t border-border space-y-3">
+                                    <p className="text-sm font-semibold">Question Marks Mode</p>
+
+                                    <div className="flex flex-col sm:flex-row gap-3">
+                                        <button
+                                            type="button"
+                                            onClick={() => handleMarksModeChange('all')}
+                                            className={`flex-1 rounded-xl border px-4 py-3 text-left text-sm transition cursor-pointer ${
+                                                marksMode === 'all'
+                                                    ? 'border-primary bg-primary/20 text-fg font-semibold'
+                                                    : 'border-border bg-bg/60 text-fg-muted hover:text-fg'
+                                            }`}
+                                        >
+                                            Set same marks for all questions
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleMarksModeChange('manual')}
+                                            className={`flex-1 rounded-xl border px-4 py-3 text-left text-sm transition cursor-pointer ${
+                                                marksMode === 'manual'
+                                                    ? 'border-primary bg-primary/20 text-fg font-semibold'
+                                                    : 'border-border bg-bg/60 text-fg-muted hover:text-fg'
+                                            }`}
+                                        >
+                                            Set manually for each question
+                                        </button>
+                                    </div>
+
+                                    {marksMode === 'all' && (
+                                        <div className="flex items-center gap-3 pt-1">
+                                            <label htmlFor="global-marks" className="text-sm font-medium text-fg-muted">
+                                                Marks for every question:
+                                            </label>
+                                            <input
+                                                id="global-marks"
+                                                type="number"
+                                                min={1}
+                                                value={globalMarks}
+                                                onChange={(e) => handleGlobalMarksChange(e.target.value)}
+                                                className="w-24 rounded-lg border border-border bg-bg px-3 py-2 text-sm font-bold text-fg text-center outline-none focus:ring-2 focus:ring-primary/50"
+                                            />
+                                        </div>
+                                    )}
+                                </div>
                             </div>
 
                             {/* Questions List */}
@@ -339,7 +453,9 @@ export default function NewQuizPage() {
                                     <span className="text-sm text-fg-muted">
                                         Total Marks:{' '}
                                         <strong className="text-fg">
-                                            {questions.reduce((sum, q) => sum + (Number(q.marks) || 0), 0)}
+                                            {marksMode === 'all'
+                                                ? questions.length * (Number(globalMarks) || 0)
+                                                : questions.reduce((sum, q) => sum + (Number(q.marks) || 0), 0)}
                                         </strong>
                                     </span>
                                 </div>
@@ -352,24 +468,59 @@ export default function NewQuizPage() {
                                         transition={{ duration: 0.25 }}
                                         className="bg-surface/90 backdrop-blur-md border border-border rounded-2xl shadow-lg p-6 space-y-4"
                                     >
-                                        <div className="flex items-center justify-between gap-4">
-                                            <span className="text-sm font-bold text-accent">
-                                                Question {qIndex + 1}
-                                            </span>
+                                        <div className="flex flex-wrap items-center justify-between gap-4">
+                                            <div className="flex flex-wrap items-center gap-3">
+                                                <span className="text-sm font-bold text-accent">
+                                                    Question {qIndex + 1}
+                                                </span>
+
+                                                {/* Question Type Switch */}
+                                                <div className="inline-flex rounded-lg border border-border bg-bg p-0.5 text-xs font-semibold">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => updateQuestion(qIndex, 'type', 'mcq')}
+                                                        className={`px-3 py-1 rounded-md transition cursor-pointer ${
+                                                            question.type !== 'numeric'
+                                                                ? 'bg-primary text-[#2b1d12]'
+                                                                : 'text-fg-muted hover:text-fg'
+                                                        }`}
+                                                    >
+                                                        MCQ
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => updateQuestion(qIndex, 'type', 'numeric')}
+                                                        className={`px-3 py-1 rounded-md transition cursor-pointer ${
+                                                            question.type === 'numeric'
+                                                                ? 'bg-primary text-[#2b1d12]'
+                                                                : 'text-fg-muted hover:text-fg'
+                                                        }`}
+                                                    >
+                                                        Numeric
+                                                    </button>
+                                                </div>
+                                            </div>
 
                                             <div className="flex items-center gap-3">
-                                                <label className="flex items-center gap-2 text-xs text-fg-muted">
-                                                    Marks
-                                                    <input
-                                                        type="number"
-                                                        min={1}
-                                                        value={question.marks}
-                                                        onChange={(e) =>
-                                                            updateQuestion(qIndex, 'marks', e.target.value)
-                                                        }
-                                                        className="w-16 rounded-md border border-border bg-bg px-2 py-1 text-sm text-fg text-center outline-none focus:ring-2 focus:ring-primary/50"
-                                                    />
-                                                </label>
+                                                {marksMode === 'all' ? (
+                                                    <span className="rounded-full bg-primary/20 text-accent px-3 py-1 text-xs font-semibold">
+                                                        {Number(globalMarks) || 1}{' '}
+                                                        {(Number(globalMarks) || 1) === 1 ? 'mark' : 'marks'} (all)
+                                                    </span>
+                                                ) : (
+                                                    <label className="flex items-center gap-2 text-xs text-fg-muted">
+                                                        Marks
+                                                        <input
+                                                            type="number"
+                                                            min={1}
+                                                            value={question.marks}
+                                                            onChange={(e) =>
+                                                                updateQuestion(qIndex, 'marks', e.target.value)
+                                                            }
+                                                            className="w-16 rounded-md border border-border bg-bg px-2 py-1 text-sm text-fg text-center outline-none focus:ring-2 focus:ring-primary/50"
+                                                        />
+                                                    </label>
+                                                )}
 
                                                 <button
                                                     type="button"
@@ -383,15 +534,111 @@ export default function NewQuizPage() {
                                             </div>
                                         </div>
 
-                                        <input
-                                            type="text"
+                                        <textarea
+                                            rows={4}
                                             placeholder="Type your question here..."
                                             value={question.text}
                                             onChange={(e) => updateQuestion(qIndex, 'text', e.target.value)}
                                             required
-                                            className="w-full rounded-lg border border-border bg-bg px-4 py-2.5 text-fg placeholder:text-fg-muted outline-none focus:ring-2 focus:ring-primary/50 transition"
+                                            className="w-full rounded-lg border border-border bg-bg px-4 py-3 text-fg placeholder:text-fg-muted outline-none focus:ring-2 focus:ring-primary/50 transition resize-y font-sans leading-relaxed"
                                         />
 
+                                        {question.type === 'numeric' ? (
+                                            <div className="rounded-xl border border-border bg-bg/60 p-4 space-y-3">
+                                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                                    <span className="text-xs font-semibold uppercase tracking-wider text-accent">
+                                                        Accepted Answer
+                                                    </span>
+
+                                                    <div className="inline-flex rounded-lg border border-border bg-surface p-0.5 text-xs font-semibold">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                updateQuestion(qIndex, 'numericMode', 'exact')
+                                                            }
+                                                            className={`px-3 py-1 rounded-md transition cursor-pointer ${
+                                                                question.numericMode !== 'range'
+                                                                    ? 'bg-primary text-[#2b1d12]'
+                                                                    : 'text-fg-muted hover:text-fg'
+                                                            }`}
+                                                        >
+                                                            Exact Value
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                updateQuestion(qIndex, 'numericMode', 'range')
+                                                            }
+                                                            className={`px-3 py-1 rounded-md transition cursor-pointer ${
+                                                                question.numericMode === 'range'
+                                                                    ? 'bg-primary text-[#2b1d12]'
+                                                                    : 'text-fg-muted hover:text-fg'
+                                                            }`}
+                                                        >
+                                                            Range (Min – Max)
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                {question.numericMode === 'range' ? (
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg">
+                                                        <div>
+                                                            <label
+                                                                htmlFor={`numeric-min-${qIndex}`}
+                                                                className="block text-xs font-medium text-fg-muted mb-1"
+                                                            >
+                                                                Minimum Value
+                                                            </label>
+                                                            <input
+                                                                id={`numeric-min-${qIndex}`}
+                                                                type="number"
+                                                                step="any"
+                                                                placeholder="e.g. 3.97"
+                                                                value={question.numericMin}
+                                                                onChange={(e) =>
+                                                                    updateQuestion(qIndex, 'numericMin', e.target.value)
+                                                                }
+                                                                required
+                                                                className="w-full rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-fg placeholder:text-fg-muted placeholder:font-normal outline-none focus:ring-2 focus:ring-primary/50 transition"
+                                                            />
+                                                        </div>
+                                                        <div>
+                                                            <label
+                                                                htmlFor={`numeric-max-${qIndex}`}
+                                                                className="block text-xs font-medium text-fg-muted mb-1"
+                                                            >
+                                                                Maximum Value
+                                                            </label>
+                                                            <input
+                                                                id={`numeric-max-${qIndex}`}
+                                                                type="number"
+                                                                step="any"
+                                                                placeholder="e.g. 4.01"
+                                                                value={question.numericMax}
+                                                                onChange={(e) =>
+                                                                    updateQuestion(qIndex, 'numericMax', e.target.value)
+                                                                }
+                                                                required
+                                                                className="w-full rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-fg placeholder:text-fg-muted placeholder:font-normal outline-none focus:ring-2 focus:ring-primary/50 transition"
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <input
+                                                        id={`numeric-answer-${qIndex}`}
+                                                        type="number"
+                                                        step="any"
+                                                        placeholder="Enter exact numerical value"
+                                                        value={question.correctNumber}
+                                                        onChange={(e) =>
+                                                            updateQuestion(qIndex, 'correctNumber', e.target.value)
+                                                        }
+                                                        required
+                                                        className="w-full sm:w-72 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-fg placeholder:text-fg-muted placeholder:font-normal outline-none focus:ring-2 focus:ring-primary/50 transition"
+                                                    />
+                                                )}
+                                            </div>
+                                        ) : (
                                         <div className="space-y-2.5">
                                             <p className="text-xs text-fg-muted">
                                                 Select the radio button next to the <strong className="text-fg">correct answer</strong>:
@@ -446,6 +693,7 @@ export default function NewQuizPage() {
                                                 Add Option
                                             </button>
                                         </div>
+                                        )}
                                     </motion.div>
                                 ))}
 

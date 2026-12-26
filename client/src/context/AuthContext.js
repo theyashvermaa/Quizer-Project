@@ -83,6 +83,11 @@ export const AuthProvider = ({ children }) => {
         setUser(null);
     };
 
+    // Update cached user after editing profile
+    const updateUser = (updatedUser) => {
+        setUser(updatedUser);
+    };
+
     return (
         <AuthContext.Provider
             value={{
@@ -90,7 +95,8 @@ export const AuthProvider = ({ children }) => {
                 loading,
                 login,
                 register,
-                logout
+                logout,
+                updateUser
             }}
         >
             {children}

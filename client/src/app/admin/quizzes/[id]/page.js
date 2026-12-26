@@ -23,6 +23,7 @@ import api from '@/lib/api';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import InteractiveBackground from '@/components/InteractiveBackground';
 import Navbar from '@/components/Navbar';
+import { DetailSkeleton } from '@/components/Skeleton';
 
 const ADMIN_ROLES = ['admin'];
 
@@ -146,10 +147,7 @@ export default function AdminQuizDetailPage() {
                     </Link>
 
                     {loading ? (
-                        <div className="text-center py-20 text-fg-muted">
-                            <div className="w-10 h-10 border-4 border-primary/30 border-t-primary rounded-full animate-spin mx-auto mb-4" />
-                            Loading quiz details...
-                        </div>
+                        <DetailSkeleton />
                     ) : !quiz ? (
                         <div className="bg-surface/90 backdrop-blur-md border border-border rounded-2xl p-10 text-center">
                             <p className="text-red-600 font-medium">{error || 'Quiz not found.'}</p>
@@ -372,15 +370,35 @@ export default function AdminQuizDetailPage() {
                                         className="rounded-xl border border-border bg-bg/60 p-5 space-y-3"
                                     >
                                         <div className="flex items-start justify-between gap-4">
-                                            <p className="font-semibold">
+                                            <div className="font-semibold flex-1 min-w-0">
                                                 <span className="text-accent mr-2">Q{qIndex + 1}.</span>
-                                                {q.text}
-                                            </p>
-                                            <span className="shrink-0 text-xs font-semibold rounded-full bg-primary/20 text-accent px-2.5 py-0.5">
-                                                {q.marks} {q.marks === 1 ? 'mark' : 'marks'}
-                                            </span>
+                                                <span className="whitespace-pre-wrap break-words leading-relaxed">
+                                                    {q.text}
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center gap-2 shrink-0">
+                                                <span className="text-[11px] font-semibold uppercase rounded-full border border-border bg-surface px-2.5 py-0.5 text-fg-muted">
+                                                    {q.type === 'numeric' ? 'Numeric' : 'MCQ'}
+                                                </span>
+                                                <span className="text-xs font-semibold rounded-full bg-primary/20 text-accent px-2.5 py-0.5">
+                                                    {q.marks} {q.marks === 1 ? 'mark' : 'marks'}
+                                                </span>
+                                            </div>
                                         </div>
 
+                                        {q.type === 'numeric' ? (
+                                            <div className="inline-flex items-center gap-2 rounded-lg border border-green-500/40 bg-green-500/10 text-green-700 dark:text-green-400 font-semibold px-4 py-2 text-sm">
+                                                <CheckCircle2 size={15} className="shrink-0" />
+                                                <span>
+                                                    {q.numericMin !== null &&
+                                                    q.numericMin !== undefined &&
+                                                    q.numericMax !== null &&
+                                                    q.numericMax !== undefined
+                                                        ? `Accepted Range: ${q.numericMin} to ${q.numericMax}`
+                                                        : `Correct Answer: ${q.correctNumber}`}
+                                                </span>
+                                            </div>
+                                        ) : (
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                             {q.options?.map((opt, optIndex) => {
                                                 const isCorrect = optIndex === q.correctIndex;
@@ -399,6 +417,7 @@ export default function AdminQuizDetailPage() {
                                                 );
                                             })}
                                         </div>
+                                        )}
                                     </div>
                                 ))}
                             </div>

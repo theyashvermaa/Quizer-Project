@@ -1,6 +1,11 @@
 const mongoose = require("mongoose");
 
 const questionSchema = new mongoose.Schema({
+    type: {
+        type: String,
+        enum: ['mcq', 'numeric'],
+        default: 'mcq'
+    },
     text: {
         type: String,
         required: true,
@@ -8,29 +13,66 @@ const questionSchema = new mongoose.Schema({
     },
     options: {
         type: [String],
-        required: true,
+        default: [],
         validate: {
-            validator: arr=>Array.isArray(arr) && arr.length >= 2,
-            message: " A Question Must Have At Least 2 Options!"
+            validator: function(arr) {
+                if (this.type === 'numeric') return true;
+                return Array.isArray(arr) && arr.length >= 2;
+            },
+            message: "An MCQ Question Must Have At Least 2 Options!"
         }
     },
     correctIndex: {
         type: Number,
-        required: true,
-        min: 0, 
+        min: 0,
         select: false,
-        validate:{
+        required: function() {
+            return this.type !== 'numeric';
+        },
+        validate: {
             validator: function(value) {
-                return Array.isArray(this.options) && value < this.options.length;
+                if (this.type === 'numeric') return true;
+                return Array.isArray(this.options) && Number.isInteger(value) && value < this.options.length;
             },
             message: "Correct Answer Index Must Be Within The Available Options!"
+        }
+    },
+    correctNumber: {
+        type: Number,
+        select: false,
+        default: null,
+        required: function() {
+            if (this.type !== 'numeric') return false;
+            return this.numericMin === null || this.numericMin === undefined ||
+                   this.numericMax === null || this.numericMax === undefined;
+        }
+    },
+    numericMin: {
+        type: Number,
+        select: false,
+        default: null
+    },
+    numericMax: {
+        type: Number,
+        select: false,
+        default: null,
+        validate: {
+            validator: function(value) {
+                if (this.type !== 'numeric') return true;
+                const hasMin = this.numericMin !== null && this.numericMin !== undefined;
+                const hasMax = value !== null && value !== undefined;
+                if (!hasMin && !hasMax) return true;
+                if (!hasMin || !hasMax) return false;
+                return this.numericMin <= value;
+            },
+            message: "Numeric Range Must Have Valid Min <= Max!"
         }
     },
     marks: {
         type: Number,
         default: 1,
         min: 1
-    }    
+    }
 });
 
 const quizSchema = new mongoose.Schema({

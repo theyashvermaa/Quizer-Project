@@ -22,12 +22,14 @@ const studentFeatures = [
     {
         title: 'Assigned Quizzes',
         description: 'View your assigned quizzes, check deadlines, and attempt available assessments.',
-        icon: ClipboardList
+        icon: ClipboardList,
+        href: '/student/quizzes'
     },
     {
         title: 'My Attempts',
         description: 'Review your previous quiz attempts and track your learning progress.',
-        icon: FileCheck
+        icon: FileCheck,
+        href: '/student/attempts'
     }
 ];
 

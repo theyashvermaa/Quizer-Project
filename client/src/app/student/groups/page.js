@@ -9,6 +9,7 @@ import api from '@/lib/api';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import InteractiveBackground from '@/components/InteractiveBackground';
 import Navbar from '@/components/Navbar';
+import { CardGridSkeleton } from '@/components/Skeleton';
 
 const STUDENT_ROLES = ['student'];
 
@@ -142,10 +143,7 @@ export default function StudentGroupsPage() {
                     )}
 
                     {loading ? (
-                        <div className="text-center py-16 text-fg-muted">
-                            <div className="w-10 h-10 border-4 border-primary/30 border-t-primary rounded-full animate-spin mx-auto mb-4" />
-                            Loading your groups...
-                        </div>
+                        <CardGridSkeleton count={3} />
                     ) : groups.length === 0 ? (
                         <div className="bg-surface/80 backdrop-blur-md border border-border rounded-2xl p-12 text-center">
                             <Users size={36} className="mx-auto text-accent mb-3" />

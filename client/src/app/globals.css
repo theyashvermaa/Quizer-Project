@@ -56,3 +56,24 @@ body {
     color: var(--fg);
     transition: background-color 0.3s ease, color 0.3s ease;
 }
+
+/* Warm Quizer skeleton shimmer */
+@keyframes quizer-shimmer {
+    0% {
+        background-position: -200% 0;
+    }
+    100% {
+        background-position: 200% 0;
+    }
+}
+
+.skeleton-shimmer {
+    background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--border) 55%, transparent) 25%,
+        color-mix(in srgb, var(--primary) 18%, var(--surface)) 50%,
+        color-mix(in srgb, var(--border) 55%, transparent) 75%
+    );
+    background-size: 200% 100%;
+    animation: quizer-shimmer 1.4s ease-in-out infinite;
+}

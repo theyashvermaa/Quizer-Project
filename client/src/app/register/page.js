@@ -9,6 +9,8 @@ import { motion } from 'framer-motion';
 import { useAuth } from '@/context/AuthContext';
 import InteractiveBackground from '@/components/InteractiveBackground';
 import Navbar from '@/components/Navbar';
+import PasswordInput from '@/components/PasswordInput';
+import PasswordRequirements, { isStrongPassword } from '@/components/PasswordRequirements';
 
 export default function RegisterPage() {
 
@@ -27,6 +29,12 @@ export default function RegisterPage() {
         e.preventDefault();
 
         setError('');
+
+        if (!isStrongPassword(password)) {
+            setError('Please meet all password requirements below.');
+            return;
+        }
+
         setSubmitting(true);
 
         try {
@@ -137,21 +145,17 @@ export default function RegisterPage() {
                             Password
                         </label>
 
-                        <input
+                        <PasswordInput
                             id="password"
-                            type="password"
-                            placeholder="Create a password"
+                            placeholder="Create a strong password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             required
-                            minLength={6}
+                            minLength={8}
                             autoComplete="new-password"
-                            className="w-full rounded-lg border border-border bg-bg px-4 py-3 text-fg placeholder:text-fg-muted outline-none focus:ring-2 focus:ring-primary/50 transition"
                         />
 
-                        <p className="text-xs text-fg-muted mt-2">
-                            Password Must Contain At Least 6 Characters.
-                        </p>
+                        <PasswordRequirements password={password} />
                     </div>
 
                     {/* Submit Button */}
