@@ -110,16 +110,13 @@ const getQuizzes = async(req, res) =>{
                 quizzes
             });
         }
+        
         const groups = await Group.find({members: id});
         const groupIds = groups.map(group => group._id);
         const quizzes = await Quiz.find({
             group: { $in: groupIds },
             isPublished: true
-        })
-            .select('-accessCode -questions')
-            .populate('group', 'name')
-            .populate('createdBy', 'name')
-            .sort({ createdAt: -1 });
+        }).select('-accessCode -questions').populate('group', 'name').populate('createdBy', 'name').sort({ createdAt: -1 });
 
         return res.status(200).json({
             success: true,
@@ -151,10 +148,7 @@ const getQuizById = async(req, res) => {
 
         // ADMIN: Fetch quiz with correct answers
         if(req.user.role === 'admin') {
-            const quiz = await Quiz.findById(id)
-                .select('+questions.correctIndex')
-                .populate('group', 'name inviteCode')
-                .populate('createdBy', 'name email');
+            const quiz = await Quiz.findById(id).select('+questions.correctIndex').populate('group', 'name inviteCode').populate('createdBy', 'name email');
 
             if(!quiz) {
                 return res.status(404).json({
@@ -178,10 +172,7 @@ const getQuizById = async(req, res) => {
         }
 
         // STUDENT: Fetch quiz without answer keys or access code
-        const quiz = await Quiz.findById(id)
-            .select('-accessCode -questions')
-            .populate('group', 'name')
-            .populate('createdBy', 'name');
+        const quiz = await Quiz.findById(id).select('-accessCode -questions').populate('group', 'name').populate('createdBy', 'name');
 
         if(!quiz) {
             return res.status(404).json({

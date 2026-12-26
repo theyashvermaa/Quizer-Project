@@ -1,0 +1,58 @@
+
+@import "tailwindcss";
+
+:root {
+    /* Light Mode — Beige, Yellow & Brown */
+    color-scheme: light;
+
+    --bg: #f3ecda;
+    --surface: #fffbf0;
+    --fg: #3b2a1e;
+    --fg-muted: #7a5f49;
+    --primary: #eab308;
+    --accent: #6f4e37;
+    --border: #dfd3ba;
+
+    --grid-line: rgba(111, 78, 55, 0.11);
+    --orb-1: rgba(245, 170, 0, 0.45);
+    --orb-2: rgba(146, 84, 32, 0.28);
+    --orb-3: rgba(255, 204, 0, 0.40);
+    --spotlight: rgba(245, 165, 0, 0.36);
+}
+
+[data-theme="dark"] {
+    /* Dark Mode — Deep Espresso, Gold & Bronze */
+    color-scheme: dark;
+
+    --bg: #14100c;
+    --surface: #201913;
+    --fg: #f7efe2;
+    --fg-muted: #b8a692;
+    --primary: #facc15;
+    --accent: #c28e5c;
+    --border: #3a2f25;
+
+    --grid-line: rgba(250, 204, 21, 0.06);
+    --orb-1: rgba(250, 204, 21, 0.24);
+    --orb-2: rgba(180, 105, 45, 0.22);
+    --orb-3: rgba(234, 179, 8, 0.16);
+    --spotlight: rgba(250, 204, 21, 0.20);
+}
+
+@theme inline {
+    --color-bg: var(--bg);
+    --color-surface: var(--surface);
+    --color-fg: var(--fg);
+    --color-fg-muted: var(--fg-muted);
+    --color-primary: var(--primary);
+    --color-accent: var(--accent);
+    --color-border: var(--border);
+    --font-sans: var(--font-geist-sans);
+    --font-mono: var(--font-geist-mono);
+}
+
+body {
+    background: var(--bg);
+    color: var(--fg);
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
