@@ -12,6 +12,7 @@ import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 
 import { setApiLoaderHandlers } from '@/lib/api';
+import { CardGridSkeleton, SkeletonBlock } from '@/components/Skeleton';
 
 const LoadingContext = createContext(null);
 
@@ -54,7 +55,8 @@ export const LoadingProvider = ({ children }) => {
         setRouteLoading(false);
     }, [pathname]);
 
-    // Show top progress bar immediately when user clicks an internal link
+    // Show top progress bar immediately on internal link clicks
+    // and temporarily lock clicked links/submit buttons to prevent spam clicks
     useEffect(() => {
         const handleClick = (event) => {
             if (
@@ -66,6 +68,26 @@ export const LoadingProvider = ({ children }) => {
                 event.altKey
             ) {
                 return;
+            }
+
+            // Anti-spam lock for already-locked elements
+            const lockedEl = event.target.closest('[data-locked="true"]');
+            if (lockedEl) {
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+
+            // Temporarily dim & block submit buttons right after one click
+            // (let React handle the actual form submission first before locking!)
+            const submitBtn = event.target.closest('button[type="submit"]');
+            if (submitBtn && !submitBtn.disabled) {
+                setTimeout(() => {
+                    submitBtn.setAttribute('data-locked', 'true');
+                    setTimeout(() => {
+                        submitBtn.removeAttribute('data-locked');
+                    }, 900);
+                }, 0);
             }
 
             const anchor = event.target.closest('a');
@@ -92,6 +114,12 @@ export const LoadingProvider = ({ children }) => {
                 ) {
                     return;
                 }
+
+                // Dim & lock clicked link briefly to prevent spam navigation
+                anchor.setAttribute('data-locked', 'true');
+                setTimeout(() => {
+                    anchor.removeAttribute('data-locked');
+                }, 900);
 
                 setRouteLoading(true);
                 clearRouteTimer();
@@ -138,6 +166,36 @@ export const LoadingProvider = ({ children }) => {
                     </motion.div>
                 )}
             </AnimatePresence>
+
+            {/* Instant skeleton transition screen on route clicks (keeps top bar running simultaneously) */}
+            {routeLoading && (
+                <div
+                    className="fixed inset-0 z-[80] bg-bg text-fg overflow-hidden"
+                    aria-busy="true"
+                >
+                    <div className="w-full h-[86px] bg-surface/80 border-b border-border px-6 flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                            <SkeletonBlock className="w-[62px] h-[62px] rounded-xl" />
+                            <SkeletonBlock className="h-8 w-28" />
+                        </div>
+                        <div className="hidden lg:flex items-center gap-2">
+                            {[0, 1, 2, 3, 4].map((i) => (
+                                <SkeletonBlock key={i} className="h-8 w-20 rounded-full" />
+                            ))}
+                        </div>
+                        <SkeletonBlock className="h-9 w-28 rounded-xl" />
+                    </div>
+
+                    <div className="max-w-7xl mx-auto px-6 py-10 space-y-8">
+                        <div className="bg-surface/80 border border-border rounded-2xl p-8 space-y-3">
+                            <SkeletonBlock className="h-3.5 w-28" />
+                            <SkeletonBlock className="h-9 w-64 max-w-full" />
+                            <SkeletonBlock className="h-4 w-96 max-w-full" />
+                        </div>
+                        <CardGridSkeleton count={3} />
+                    </div>
+                </div>
+            )}
 
             {children}
         </LoadingContext.Provider>

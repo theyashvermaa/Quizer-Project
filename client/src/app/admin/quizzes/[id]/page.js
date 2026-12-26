@@ -17,6 +17,8 @@ import {
     CheckCircle2,
     ShieldAlert,
     FileCheck,
+    BarChart3,
+    Video,
 } from 'lucide-react';
 
 import api from '@/lib/api';
@@ -48,6 +50,11 @@ export default function AdminQuizDetailPage() {
     const [questions, setQuestions] = useState(null);
     const [questionsOpen, setQuestionsOpen] = useState(false);
     const [loadingQuestions, setLoadingQuestions] = useState(false);
+
+    // On-demand Analytics state (MongoDB Aggregation Pipeline)
+    const [analytics, setAnalytics] = useState(null);
+    const [analyticsOpen, setAnalyticsOpen] = useState(false);
+    const [loadingAnalytics, setLoadingAnalytics] = useState(false);
 
     useEffect(() => {
         if (!id) return;
@@ -141,6 +148,26 @@ export default function AdminQuizDetailPage() {
             setError(err.response?.data?.message || 'Failed to load questions.');
         } finally {
             setLoadingQuestions(false);
+        }
+    };
+
+    const handleToggleAnalytics = async () => {
+        if (analyticsOpen) {
+            setAnalyticsOpen(false);
+            return;
+        }
+
+        setLoadingAnalytics(true);
+        setError('');
+
+        try {
+            const res = await api.get(`/quizzes/${id}/analytics`);
+            setAnalytics(res.data.analytics);
+            setAnalyticsOpen(true);
+        } catch (err) {
+            setError(err.response?.data?.message || 'Failed to load analytics.');
+        } finally {
+            setLoadingAnalytics(false);
         }
     };
 
@@ -269,6 +296,14 @@ export default function AdminQuizDetailPage() {
                                 </div>
 
                                 <div className="flex flex-wrap gap-3 mt-6 pt-5 border-t border-border">
+                                    <Link
+                                        href={`/admin/quizzes/${quiz._id}/proctor`}
+                                        className="inline-flex items-center gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-500/20 transition"
+                                    >
+                                        <Video size={16} />
+                                        Live Proctoring
+                                    </Link>
+
                                     <button
                                         type="button"
                                         disabled={busy}
@@ -403,6 +438,191 @@ export default function AdminQuizDetailPage() {
                                                 ))}
                                             </tbody>
                                         </table>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* On-demand Performance Analytics Panel */}
+                            <div className="bg-surface/90 backdrop-blur-md border border-border rounded-2xl shadow-xl p-6 sm:p-8 space-y-6">
+                                <div className="flex flex-wrap items-center justify-between gap-4">
+                                    <div>
+                                        <h2 className="text-lg font-bold flex items-center gap-2">
+                                            <BarChart3 size={19} className="text-accent" />
+                                            Performance Analytics
+                                        </h2>
+                                        <p className="text-xs text-fg-muted mt-0.5">
+                                            Participation rate, score distribution, and per-question unanswered &amp; accuracy breakdown.
+                                        </p>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        disabled={loadingAnalytics}
+                                        onClick={handleToggleAnalytics}
+                                        className="inline-flex items-center gap-2 rounded-lg bg-primary text-[#2b1d12] px-4 py-2 text-sm font-semibold hover:opacity-90 transition disabled:opacity-60 cursor-pointer"
+                                    >
+                                        <BarChart3 size={16} />
+                                        {loadingAnalytics
+                                            ? 'Calculating...'
+                                            : analyticsOpen
+                                              ? 'Hide Analytics'
+                                              : 'Load Analytics'}
+                                    </button>
+                                </div>
+
+                                {analyticsOpen && analytics && (
+                                    <div className="space-y-6 pt-4 border-t border-border">
+                                        {/* Participation & Completion Bars */}
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                            <div className="rounded-xl border border-border bg-bg/60 p-4 space-y-2">
+                                                <div className="flex items-center justify-between text-xs font-semibold">
+                                                    <span className="text-fg-muted uppercase tracking-wider">
+                                                        Participation Rate
+                                                    </span>
+                                                    <span className="text-accent font-bold">
+                                                        {analytics.participationRate}%
+                                                    </span>
+                                                </div>
+                                                <div className="w-full h-2.5 rounded-full bg-border/60 overflow-hidden">
+                                                    <div
+                                                        className="h-full rounded-full bg-primary transition-all duration-500"
+                                                        style={{ width: `${analytics.participationRate}%` }}
+                                                    />
+                                                </div>
+                                                <p className="text-[11px] text-fg-muted">
+                                                    {analytics.submitted + analytics.inProgress + analytics.disqualified} of{' '}
+                                                    {analytics.totalGroupMembers} group members started ({analytics.notStarted} not started)
+                                                </p>
+                                            </div>
+
+                                            <div className="rounded-xl border border-border bg-bg/60 p-4 space-y-2">
+                                                <div className="flex items-center justify-between text-xs font-semibold">
+                                                    <span className="text-fg-muted uppercase tracking-wider">
+                                                        Completion Rate
+                                                    </span>
+                                                    <span className="text-green-700 dark:text-green-400 font-bold">
+                                                        {analytics.completionRate}%
+                                                    </span>
+                                                </div>
+                                                <div className="w-full h-2.5 rounded-full bg-border/60 overflow-hidden">
+                                                    <div
+                                                        className="h-full rounded-full bg-green-600 transition-all duration-500"
+                                                        style={{ width: `${analytics.completionRate}%` }}
+                                                    />
+                                                </div>
+                                                <p className="text-[11px] text-fg-muted">
+                                                    {analytics.submitted} submitted · {analytics.inProgress} in progress ·{' '}
+                                                    <span className="text-red-600 font-medium">
+                                                        {analytics.disqualified} disqualified
+                                                    </span>
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        {/* Score Bounds */}
+                                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                            <div className="rounded-xl border border-border bg-bg/60 p-4">
+                                                <p className="text-[11px] uppercase tracking-wider text-fg-muted font-medium">
+                                                    Average
+                                                </p>
+                                                <p className="text-2xl font-extrabold text-accent mt-1">
+                                                    {analytics.averageScore ?? '—'}
+                                                </p>
+                                                <p className="text-[10px] text-fg-muted">Excl. disqualified</p>
+                                            </div>
+                                            <div className="rounded-xl border border-border bg-bg/60 p-4">
+                                                <p className="text-[11px] uppercase tracking-wider text-fg-muted font-medium">
+                                                    Highest
+                                                </p>
+                                                <p className="text-2xl font-extrabold text-green-700 dark:text-green-400 mt-1">
+                                                    {analytics.highestScore ?? '—'}
+                                                </p>
+                                            </div>
+                                            <div className="rounded-xl border border-border bg-bg/60 p-4">
+                                                <p className="text-[11px] uppercase tracking-wider text-fg-muted font-medium">
+                                                    Lowest
+                                                </p>
+                                                <p className="text-2xl font-extrabold text-fg mt-1">
+                                                    {analytics.lowestScore ?? '—'}
+                                                </p>
+                                            </div>
+                                            <div className="rounded-xl border border-border bg-bg/60 p-4">
+                                                <p className="text-[11px] uppercase tracking-wider text-fg-muted font-medium">
+                                                    Total Marks
+                                                </p>
+                                                <p className="text-2xl font-extrabold text-fg mt-1">
+                                                    {analytics.totalMarks}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        {/* Per-Question Unanswered & Accuracy Table */}
+                                        <div className="rounded-xl border border-border overflow-hidden">
+                                            <div className="px-4 py-3 bg-bg/60 border-b border-border text-xs font-bold uppercase tracking-wider text-accent">
+                                                Question Breakdown (based on {analytics.submitted} submitted)
+                                            </div>
+                                            <div className="overflow-x-auto">
+                                                <table className="w-full text-sm text-left">
+                                                    <thead className="bg-bg/40 text-xs uppercase tracking-wider text-fg-muted border-b border-border">
+                                                        <tr>
+                                                            <th className="px-4 py-2.5">Question</th>
+                                                            <th className="px-4 py-2.5">Type</th>
+                                                            <th className="px-4 py-2.5">Answered</th>
+                                                            <th className="px-4 py-2.5">Unanswered</th>
+                                                            <th className="px-4 py-2.5">Accuracy</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody className="divide-y divide-border">
+                                                        {analytics.questionStats.map((qs) => (
+                                                            <tr key={qs.questionId} className="hover:bg-bg/30 transition">
+                                                                <td className="px-4 py-3 max-w-md">
+                                                                    <span className="font-bold text-accent mr-1.5">
+                                                                        Q{qs.questionNumber}.
+                                                                    </span>
+                                                                    <span className="text-fg line-clamp-2 whitespace-pre-wrap break-words">
+                                                                        {qs.text}
+                                                                    </span>
+                                                                </td>
+                                                                <td className="px-4 py-3">
+                                                                    <span className="rounded-full border border-border bg-bg px-2.5 py-0.5 text-[11px] font-semibold uppercase text-fg-muted">
+                                                                        {qs.type}
+                                                                    </span>
+                                                                </td>
+                                                                <td className="px-4 py-3 font-medium">
+                                                                    {qs.answeredCount}
+                                                                </td>
+                                                                <td className="px-4 py-3 font-semibold">
+                                                                    <span
+                                                                        className={
+                                                                            qs.unansweredCount > 0
+                                                                                ? 'text-red-600'
+                                                                                : 'text-fg-muted'
+                                                                        }
+                                                                    >
+                                                                        {qs.unansweredCount}
+                                                                    </span>
+                                                                </td>
+                                                                <td className="px-4 py-3 min-w-[140px]">
+                                                                    <div className="flex items-center gap-2">
+                                                                        <div className="flex-1 h-2 rounded-full bg-border/60 overflow-hidden">
+                                                                            <div
+                                                                                className="h-full rounded-full bg-primary"
+                                                                                style={{
+                                                                                    width: `${qs.accuracyPercent}%`,
+                                                                                }}
+                                                                            />
+                                                                        </div>
+                                                                        <span className="text-xs font-bold w-9 text-right">
+                                                                            {qs.accuracyPercent}%
+                                                                        </span>
+                                                                    </div>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
                                     </div>
                                 )}
                             </div>

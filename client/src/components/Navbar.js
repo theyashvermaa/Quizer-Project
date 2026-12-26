@@ -50,7 +50,6 @@ const getNavLinks = (user) => {
         { label: 'Dashboard', href: '/student' },
         { label: 'My Groups', href: '/student/groups' },
         { label: 'Quizzes', href: '/student/quizzes' },
-        { label: 'My Attempts', href: '/student/attempts' },
         { label: 'About', href: '/about' },
         { label: 'Contact', href: '/contact' },
     ];
@@ -59,6 +58,9 @@ const getNavLinks = (user) => {
 const isActiveRoute = (pathname, href) => {
     if (href === '/' || href === '/admin' || href === '/student') {
         return pathname === href;
+    }
+    if (href === '/student/quizzes' && pathname.startsWith('/student/attempts')) {
+        return true;
     }
     return pathname === href || pathname.startsWith(`${href}/`);
 };

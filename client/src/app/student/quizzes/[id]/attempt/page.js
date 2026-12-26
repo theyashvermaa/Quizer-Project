@@ -15,12 +15,19 @@ import {
     Flag,
     ShieldAlert,
     ShieldX,
+    Camera,
+    Mic,
+    VolumeX,
+    UserCheck,
+    Timer,
+    FileText,
 } from 'lucide-react';
 
 import api from '@/lib/api';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import ThemeToggle from '@/components/ThemeToggle';
 import QuizLoader from '@/components/QuizLoader';
+import StudentProctor from '@/components/StudentProctor';
 
 const STUDENT_ROLES = ['student'];
 
@@ -46,6 +53,8 @@ export default function QuizAttemptPage() {
 
     const [loading, setLoading] = useState(true);
     const [needsCode, setNeedsCode] = useState(false);
+    const [pendingQuiz, setPendingQuiz] = useState(null); // { accessCode, quiz } shown on Instructions screen
+    const [agreedToRules, setAgreedToRules] = useState(false);
     const [accessCode, setAccessCode] = useState('');
     const [startError, setStartError] = useState('');
     const [starting, setStarting] = useState(false);
@@ -57,14 +66,18 @@ export default function QuizAttemptPage() {
 
     // Tab-switch proctoring state
     const [tabSwitchCount, setTabSwitchCount] = useState(0);
-    const [warningInfo, setWarningInfo] = useState(null); // { count, max }
+    const [warningInfo, setWarningInfo] = useState(null); // { count, max, awaySeconds }
     const [disqualified, setDisqualified] = useState(false);
+    const [disqualifyReason, setDisqualifyReason] = useState('tab_switch_limit');
 
     const autoSubmittedRef = useRef(false);
     const numericSaveTimerRef = useRef(null);
     const pendingNumericRef = useRef(null);
     const lastSwitchAtRef = useRef(0);
     const switchInFlightRef = useRef(false);
+    const awayStartedAtRef = useRef(null);
+    const awayTimerRef = useRef(null);
+    const awayDisqualifyFiredRef = useRef(false);
 
     const hydrateAttempt = useCallback((attemptData, quizData) => {
         setAttempt(attemptData);
@@ -109,6 +122,21 @@ export default function QuizAttemptPage() {
                 const parsed = JSON.parse(raw);
                 if (parsed?.attempt && parsed?.quiz) {
                     hydrateAttempt(parsed.attempt, parsed.quiz);
+                    setLoading(false);
+                    return;
+                }
+            }
+        } catch {
+            // Fall through to pending instructions or access code
+        }
+
+        try {
+            const rawPending = sessionStorage.getItem(`quizer_pending_${quizId}`);
+            if (rawPending) {
+                const parsed = JSON.parse(rawPending);
+                if (parsed?.accessCode && parsed?.quiz) {
+                    setPendingQuiz(parsed);
+                    setNeedsCode(false);
                     setLoading(false);
                     return;
                 }
@@ -213,76 +241,154 @@ export default function QuizAttemptPage() {
         return () => clearInterval(interval);
     }, [attempt, result, disqualified, handleSubmit]);
 
-    // Tab-switch detection & backend-enforced disqualification
+    // Tab-switch detection + 30-second away timer & backend-enforced disqualification
     useEffect(() => {
         if (!attempt?._id || result || disqualified) return;
 
-        const handleVisibilityChange = async () => {
-            if (!document.hidden) return;
+        const AWAY_LIMIT_SECONDS = 30;
 
-            const now = Date.now();
-            if (switchInFlightRef.current || now - lastSwitchAtRef.current < 1000) {
-                return;
+        const clearAwayTimer = () => {
+            if (awayTimerRef.current) {
+                clearInterval(awayTimerRef.current);
+                awayTimerRef.current = null;
             }
+        };
 
-            lastSwitchAtRef.current = now;
-            switchInFlightRef.current = true;
+        const clearExamStorage = () => {
+            sessionStorage.removeItem(`quizer_attempt_${quizId}`);
+            sessionStorage.removeItem(`quizer_review_${quizId}`);
+            sessionStorage.removeItem(`quizer_away_${quizId}`);
+        };
+
+        const disqualifyForAwayTimeout = async (elapsedSeconds) => {
+            if (awayDisqualifyFiredRef.current) return;
+            awayDisqualifyFiredRef.current = true;
+            clearAwayTimer();
+            awayStartedAtRef.current = null;
 
             try {
                 const res = await api.post(
                     `/attempts/${attempt._id}/tab-switch`,
-                    {},
+                    { reason: 'away_timeout', awaySeconds: elapsedSeconds },
                     { skipGlobalLoader: true }
                 );
-
-                const count = res.data.tabSwitchCount;
-                const max = res.data.maxTabSwitches;
-                setTabSwitchCount(count);
-
-                if (res.data.disqualified) {
-                    sessionStorage.removeItem(`quizer_attempt_${quizId}`);
-                    sessionStorage.removeItem(`quizer_review_${quizId}`);
-                    setWarningInfo(null);
-                    setDisqualified(true);
-                } else {
-                    // Sync updated count in sessionStorage so refresh stays accurate
-                    try {
-                        const raw = sessionStorage.getItem(`quizer_attempt_${quizId}`);
-                        if (raw) {
-                            const parsed = JSON.parse(raw);
-                            parsed.attempt.tabSwitchCount = count;
-                            sessionStorage.setItem(`quizer_attempt_${quizId}`, JSON.stringify(parsed));
-                        }
-                    } catch {
-                        // Ignore sessionStorage errors
-                    }
-
-                    setWarningInfo({ count, max });
-                }
+                setTabSwitchCount(res.data.tabSwitchCount);
+                clearExamStorage();
+                setWarningInfo(null);
+                setDisqualifyReason('away_timeout');
+                setDisqualified(true);
             } catch (err) {
-                setError(err.response?.data?.message || 'Failed to record tab switch.');
-            } finally {
-                switchInFlightRef.current = false;
+                awayDisqualifyFiredRef.current = false;
+                setError(err.response?.data?.message || 'Failed to record disqualification.');
+            }
+        };
+
+        const handleVisibilityChange = async () => {
+            if (document.hidden) {
+                const now = Date.now();
+                if (switchInFlightRef.current || now - lastSwitchAtRef.current < 1000) {
+                    return;
+                }
+
+                lastSwitchAtRef.current = now;
+                switchInFlightRef.current = true;
+                awayStartedAtRef.current = now;
+                sessionStorage.setItem(`quizer_away_${quizId}`, String(now));
+
+                // Start 30-second away countdown
+                clearAwayTimer();
+                awayTimerRef.current = setInterval(() => {
+                    if (!awayStartedAtRef.current) return;
+                    const elapsed = Math.floor((Date.now() - awayStartedAtRef.current) / 1000);
+                    if (elapsed >= AWAY_LIMIT_SECONDS) {
+                        disqualifyForAwayTimeout(elapsed);
+                    }
+                }, 500);
+
+                try {
+                    const res = await api.post(
+                        `/attempts/${attempt._id}/tab-switch`,
+                        {},
+                        { skipGlobalLoader: true }
+                    );
+
+                    const count = res.data.tabSwitchCount;
+                    const max = res.data.maxTabSwitches;
+                    setTabSwitchCount(count);
+
+                    if (res.data.disqualified) {
+                        clearAwayTimer();
+                        awayStartedAtRef.current = null;
+                        clearExamStorage();
+                        setWarningInfo(null);
+                        setDisqualifyReason('tab_switch_limit');
+                        setDisqualified(true);
+                    } else {
+                        try {
+                            const raw = sessionStorage.getItem(`quizer_attempt_${quizId}`);
+                            if (raw) {
+                                const parsed = JSON.parse(raw);
+                                parsed.attempt.tabSwitchCount = count;
+                                sessionStorage.setItem(`quizer_attempt_${quizId}`, JSON.stringify(parsed));
+                            }
+                        } catch {
+                            // Ignore sessionStorage errors
+                        }
+
+                        setWarningInfo((prev) => ({
+                            count,
+                            max,
+                            awaySeconds: prev?.awaySeconds ?? null,
+                        }));
+                    }
+                } catch (err) {
+                    setError(err.response?.data?.message || 'Failed to record tab switch.');
+                } finally {
+                    switchInFlightRef.current = false;
+                }
+            } else {
+                // Student returned to the quiz tab — check exact elapsed away time
+                const startedAt =
+                    awayStartedAtRef.current ||
+                    Number(sessionStorage.getItem(`quizer_away_${quizId}`) || 0);
+
+                clearAwayTimer();
+                awayStartedAtRef.current = null;
+                sessionStorage.removeItem(`quizer_away_${quizId}`);
+
+                if (!startedAt) return;
+
+                const elapsedSeconds = Math.floor((Date.now() - startedAt) / 1000);
+                if (elapsedSeconds >= AWAY_LIMIT_SECONDS) {
+                    await disqualifyForAwayTimeout(elapsedSeconds);
+                } else {
+                    setWarningInfo((prev) =>
+                        prev ? { ...prev, awaySeconds: elapsedSeconds } : prev
+                    );
+                }
             }
         };
 
         document.addEventListener('visibilitychange', handleVisibilityChange);
         return () => {
+            clearAwayTimer();
             document.removeEventListener('visibilitychange', handleVisibilityChange);
         };
     }, [attempt?._id, result, disqualified, quizId]);
 
-    const handleUnlockWithCode = async (e) => {
-        e.preventDefault();
+    const handleBeginAfterInstructions = async () => {
+        if (!pendingQuiz || !agreedToRules || starting) return;
+
         setStarting(true);
         setStartError('');
 
         try {
             const res = await api.post('/attempts/start', {
                 quizId,
-                accessCode: accessCode.trim().toUpperCase(),
+                accessCode: pendingQuiz.accessCode,
             });
 
+            sessionStorage.removeItem(`quizer_pending_${quizId}`);
             sessionStorage.setItem(
                 `quizer_attempt_${quizId}`,
                 JSON.stringify({
@@ -290,9 +396,38 @@ export default function QuizAttemptPage() {
                     quiz: res.data.quiz,
                 })
             );
+            setPendingQuiz(null);
             hydrateAttempt(res.data.attempt, res.data.quiz);
         } catch (err) {
-            setStartError(err.response?.data?.message || 'Could not start or resume quiz.');
+            setStartError(err.response?.data?.message || 'Could not start quiz.');
+        } finally {
+            setStarting(false);
+        }
+    };
+
+    const handleUnlockWithCode = async (e) => {
+        e.preventDefault();
+        setStarting(true);
+        setStartError('');
+
+        const normalizedCode = accessCode.trim().toUpperCase();
+
+        try {
+            // Verify code first so instructions appear before starting the timer
+            const res = await api.post(`/quizzes/${quizId}/verify-code`, {
+                accessCode: normalizedCode,
+            });
+
+            const pendingData = {
+                accessCode: normalizedCode,
+                quiz: res.data.quiz,
+            };
+            sessionStorage.setItem(`quizer_pending_${quizId}`, JSON.stringify(pendingData));
+            setPendingQuiz(pendingData);
+            setAgreedToRules(false);
+            setNeedsCode(false);
+        } catch (err) {
+            setStartError(err.response?.data?.message || 'Could not verify access code.');
         } finally {
             setStarting(false);
         }
@@ -452,11 +587,20 @@ export default function QuizAttemptPage() {
                                 Disqualified
                             </h1>
                             <p className="text-sm text-fg-muted mb-5 leading-relaxed">
-                                You reached the maximum tab-switch limit (
-                                <strong className="text-fg">
-                                    {tabSwitchCount} / {maxSwitches}
-                                </strong>
-                                ). Your attempt has been locked and your instructor has been notified.
+                                {disqualifyReason === 'away_timeout' ? (
+                                    <>
+                                        You stayed outside the quiz tab for more than{' '}
+                                        <strong className="text-fg">30 seconds</strong>. Your attempt has been locked and your instructor has been notified.
+                                    </>
+                                ) : (
+                                    <>
+                                        You reached the maximum tab-switch limit (
+                                        <strong className="text-fg">
+                                            {tabSwitchCount} / {maxSwitches}
+                                        </strong>
+                                        ). Your attempt has been locked and your instructor has been notified.
+                                    </>
+                                )}
                             </p>
 
                             <div className="flex flex-col sm:flex-row gap-3">
@@ -517,6 +661,114 @@ export default function QuizAttemptPage() {
                                 >
                                     Dashboard
                                 </Link>
+                            </div>
+                        </div>
+                    </div>
+                ) : pendingQuiz && !attempt ? (
+                    <div className="relative flex-1 flex items-center justify-center px-4 py-10">
+                        <div className="absolute top-5 right-6">
+                            <ThemeToggle />
+                        </div>
+
+                        <div className="w-full max-w-2xl bg-surface border border-border rounded-2xl shadow-2xl p-6 sm:p-9 space-y-6">
+                            <div className="space-y-2 border-b border-border pb-5">
+                                <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-accent">
+                                    <FileText size={14} />
+                                    Before You Begin
+                                </p>
+                                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                                    {pendingQuiz.quiz?.title}
+                                </h1>
+                                <p className="text-sm text-fg-muted">
+                                    Please read all instructions carefully. Your{' '}
+                                    <strong className="text-fg">
+                                        {pendingQuiz.quiz?.durationMinutes}-minute
+                                    </strong>{' '}
+                                    timer has <strong className="text-fg">not started yet</strong>.
+                                </p>
+                            </div>
+
+                            <ul className="space-y-3.5 text-sm">
+                                <li className="flex items-start gap-3 rounded-xl border border-border bg-bg/60 p-3.5">
+                                    <VolumeX size={18} className="text-accent shrink-0 mt-0.5" />
+                                    <span>
+                                        <strong>Sit in a quiet, well-lit room.</strong> Ensure there is no background noise or distraction around you.
+                                    </span>
+                                </li>
+                                <li className="flex items-start gap-3 rounded-xl border border-border bg-bg/60 p-3.5">
+                                    <UserCheck size={18} className="text-accent shrink-0 mt-0.5" />
+                                    <span>
+                                        <strong>Only you should be present.</strong> No third person is allowed in the room or visible in the camera frame.
+                                    </span>
+                                </li>
+                                <li className="flex items-start gap-3 rounded-xl border border-border bg-bg/60 p-3.5">
+                                    <div className="flex items-center gap-1 shrink-0 mt-0.5 text-accent">
+                                        <Camera size={17} />
+                                        <Mic size={17} />
+                                    </div>
+                                    <span>
+                                        <strong>Camera and microphone will stay ON</strong> throughout the entire test and will be visible live to your instructor. Turning them off pauses your exam.
+                                    </span>
+                                </li>
+                                <li className="flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-3.5">
+                                    <ShieldAlert size={18} className="text-red-600 shrink-0 mt-0.5" />
+                                    <span>
+                                        <strong>Do not switch tabs or minimize the browser.</strong> Reaching{' '}
+                                        <strong className="text-red-600">
+                                            {pendingQuiz.quiz?.maxTabSwitches || 3} tab switches
+                                        </strong>{' '}
+                                        — or staying away for more than{' '}
+                                        <strong className="text-red-600">30 seconds</strong> — will automatically disqualify you and notify your instructor.
+                                    </span>
+                                </li>
+                                <li className="flex items-start gap-3 rounded-xl border border-border bg-bg/60 p-3.5">
+                                    <Timer size={18} className="text-accent shrink-0 mt-0.5" />
+                                    <span>
+                                        <strong>Automatic submission when time ends.</strong> The countdown runs on the server and cannot be paused. Your answers auto-save as you progress.
+                                    </span>
+                                </li>
+                            </ul>
+
+                            {startError && (
+                                <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-sm text-red-600">
+                                    {startError}
+                                </div>
+                            )}
+
+                            <label className="flex items-start gap-3 cursor-pointer select-none rounded-xl border border-border bg-bg/40 p-4">
+                                <input
+                                    type="checkbox"
+                                    checked={agreedToRules}
+                                    onChange={(e) => setAgreedToRules(e.target.checked)}
+                                    className="w-4 h-4 mt-0.5 accent-[#eab308] shrink-0"
+                                />
+                                <span className="text-xs sm:text-sm text-fg leading-relaxed">
+                                    I have read and understood all instructions above. I agree to keep my camera and microphone on and follow all exam rules.
+                                </span>
+                            </label>
+
+                            <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        sessionStorage.removeItem(`quizer_pending_${quizId}`);
+                                        setPendingQuiz(null);
+                                        setAgreedToRules(false);
+                                        setStartError('');
+                                        setNeedsCode(true);
+                                    }}
+                                    className="sm:w-auto px-5 py-3 rounded-xl border border-border text-sm font-semibold text-fg hover:bg-bg transition cursor-pointer"
+                                >
+                                    Back
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={!agreedToRules || starting}
+                                    onClick={handleBeginAfterInstructions}
+                                    className="flex-1 rounded-xl bg-primary text-[#2b1d12] py-3 text-sm font-bold hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-md"
+                                >
+                                    {starting ? 'Starting Quiz...' : 'I Agree — Start Quiz'}
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -910,12 +1162,17 @@ export default function QuizAttemptPage() {
                                     </div>
 
                                     <p className="text-sm text-fg-muted leading-relaxed">
+                                        {warningInfo.awaySeconds !== null && warningInfo.awaySeconds !== undefined && (
+                                            <span className="block mb-1.5 text-xs font-semibold text-fg">
+                                                You were away for {warningInfo.awaySeconds}s (must return within 30s).
+                                            </span>
+                                        )}
                                         You cannot switch tabs during this quiz. If you do it{' '}
                                         <strong className="text-red-600">
                                             {remainingWarnings} more{' '}
                                             {remainingWarnings === 1 ? 'time' : 'times'}
-                                        </strong>
-                                        , you will be disqualified.
+                                        </strong>{' '}
+                                        (or stay away over <strong>30 seconds</strong>), you will be disqualified.
                                     </p>
 
                                     <button
@@ -927,6 +1184,11 @@ export default function QuizAttemptPage() {
                                     </button>
                                 </div>
                             </div>
+                        )}
+
+                        {/* Mandatory Camera & Mic WebRTC Proctoring */}
+                        {attempt?._id && (
+                            <StudentProctor quizId={quizId} attemptId={attempt._id} />
                         )}
                     </>
                 )}

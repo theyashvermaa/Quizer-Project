@@ -75,7 +75,11 @@ export const NotificationProvider = ({ children }) => {
                     payload.score !== undefined
                         ? ` · Score: ${payload.score}/${payload.totalMarks} (excluded from avg)`
                         : '';
-                message = `${payload.studentName} was disqualified from "${payload.quizTitle}" (${payload.tabSwitchCount}/${payload.maxTabSwitches} switches)${scoreNote}`;
+                const reasonText =
+                    payload.reason === 'away_timeout'
+                        ? `stayed outside "${payload.quizTitle}" for over 30s`
+                        : `exceeded tab-switch limit in "${payload.quizTitle}" (${payload.tabSwitchCount}/${payload.maxTabSwitches})`;
+                message = `${payload.studentName} was disqualified — ${reasonText}${scoreNote}`;
             } else {
                 message = `${payload.studentName} switched tabs in "${payload.quizTitle}" (${payload.tabSwitchCount}/${payload.maxTabSwitches})`;
             }

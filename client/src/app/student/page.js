@@ -29,7 +29,7 @@ const studentFeatures = [
         title: 'My Attempts',
         description: 'Review your previous quiz attempts and track your learning progress.',
         icon: FileCheck,
-        href: '/student/attempts'
+        href: '/student/quizzes'
     }
 ];
 

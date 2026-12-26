@@ -10,6 +10,7 @@ import api from '@/lib/api';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import InteractiveBackground from '@/components/InteractiveBackground';
 import Navbar from '@/components/Navbar';
+import QuizLoader from '@/components/QuizLoader';
 
 const ADMIN_ROLES = ['admin'];
 
@@ -237,6 +238,13 @@ export default function NewQuizPage() {
 
     return (
         <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+            {submitting && (
+                <div className="fixed inset-0 z-[95] flex items-center justify-center bg-bg/85 backdrop-blur-sm">
+                    <div className="bg-surface border border-border rounded-2xl shadow-2xl px-10 py-4">
+                        <QuizLoader label="Saving your quiz and generating access code..." />
+                    </div>
+                </div>
+            )}
             <main className="relative min-h-screen text-fg">
                 <InteractiveBackground />
                 <Navbar />

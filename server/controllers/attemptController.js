@@ -605,6 +605,8 @@ const emitToAdmin = (adminId, event, payload) => {
 const recordTabSwitch = async(req, res) => {
     try{
         const { attemptId } = req.params;
+        const { reason, awaySeconds } = req.body || {};
+        const isAwayTimeout = reason === 'away_timeout';
 
         if(!mongoose.Types.ObjectId.isValid(attemptId)){
             return res.status(400).json({
@@ -648,8 +650,12 @@ const recordTabSwitch = async(req, res) => {
             });
         }
 
-        attempt.tabSwitchCount += 1;
-        const disqualified = attempt.tabSwitchCount >= quiz.maxTabSwitches;
+        // Only increment count on an actual tab switch (not a follow-up 30s away timeout)
+        if(!isAwayTimeout){
+            attempt.tabSwitchCount += 1;
+        }
+
+        const disqualified = isAwayTimeout || attempt.tabSwitchCount >= quiz.maxTabSwitches;
 
         if(disqualified){
             const { score, totalMarks } = calculateAttemptScore(quiz, attempt.answers);
@@ -673,7 +679,12 @@ const recordTabSwitch = async(req, res) => {
                 tabSwitchCount: attempt.tabSwitchCount,
                 maxTabSwitches: quiz.maxTabSwitches,
                 ...(disqualified
-                    ? { score: attempt.score, totalMarks: attempt.totalMarks }
+                    ? {
+                        score: attempt.score,
+                        totalMarks: attempt.totalMarks,
+                        reason: isAwayTimeout ? 'away_timeout' : 'tab_switch_limit',
+                        awaySeconds: isAwayTimeout ? awaySeconds : undefined
+                    }
                     : {}),
                 timestamp: new Date()
             }
@@ -684,7 +695,8 @@ const recordTabSwitch = async(req, res) => {
             tabSwitchCount: attempt.tabSwitchCount,
             maxTabSwitches: quiz.maxTabSwitches,
             status: attempt.status,
-            disqualified
+            disqualified,
+            reason: isAwayTimeout ? 'away_timeout' : 'tab_switch_limit'
         });
 
     }catch(error){

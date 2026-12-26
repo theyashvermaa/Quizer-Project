@@ -28,7 +28,8 @@ const adminFeatures = [
     {
         title: 'Live Proctoring & Analytics',
         description: 'Monitor quiz activity and analyze student performance and attempts.',
-        icon: Activity
+        icon: Activity,
+        href: '/admin/quizzes'
     }
 ];
 

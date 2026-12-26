@@ -681,4 +681,88 @@ const getQuizAnalytics = async(req, res) => {
     }
 };
 
-module.exports = { createQuiz, getQuizzes, getQuizById, updateQuiz, deleteQuiz, getQuizAnalytics }; 
+const verifyQuizAccessCode = async(req, res) => {
+    try {
+        const { id } = req.params;
+        const { accessCode } = req.body || {};
+
+        if(!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid Quiz ID!"
+            });
+        }
+
+        if(typeof accessCode !== 'string' || !accessCode.trim()) {
+            return res.status(400).json({
+                success: false,
+                message: "Access Code Is Required!"
+            });
+        }
+
+        const quiz = await Quiz.findById(id).select('-questions');
+
+        if(!quiz) {
+            return res.status(404).json({
+                success: false,
+                message: "Quiz Not Found!"
+            });
+        }
+
+        if(!quiz.isPublished) {
+            return res.status(403).json({
+                success: false,
+                message: "This Quiz Is Not Published!"
+            });
+        }
+
+        const isMember = await Group.exists({
+            _id: quiz.group,
+            members: req.user._id
+        });
+
+        if(!isMember) {
+            return res.status(403).json({
+                success: false,
+                message: "You Are Not A Member Of This Group!"
+            });
+        }
+
+        if(new Date() > quiz.deadline) {
+            return res.status(403).json({
+                success: false,
+                message: "Quiz Deadline Has Passed!"
+            });
+        }
+
+        if(quiz.accessCode !== accessCode.trim().toUpperCase()) {
+            return res.status(403).json({
+                success: false,
+                message: "Invalid Quiz Access Code!"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Access Code Verified!",
+            quiz: {
+                _id: quiz._id,
+                title: quiz.title,
+                description: quiz.description,
+                durationMinutes: quiz.durationMinutes,
+                maxTabSwitches: quiz.maxTabSwitches,
+                deadline: quiz.deadline
+            }
+        });
+
+    } catch(error) {
+        console.error("Verify Quiz Access Code Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error!"
+        });
+    }
+};
+
+module.exports = { createQuiz, getQuizzes, getQuizById, updateQuiz, deleteQuiz, getQuizAnalytics, verifyQuizAccessCode }; 

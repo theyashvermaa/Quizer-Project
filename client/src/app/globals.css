@@ -77,3 +77,13 @@ body {
     background-size: 200% 100%;
     animation: quizer-shimmer 1.4s ease-in-out infinite;
 }
+
+/* Global anti-spam dim & block for disabled or click-locked buttons */
+button:disabled,
+button[data-locked="true"],
+a[data-locked="true"] {
+    opacity: 0.55 !important;
+    cursor: not-allowed !important;
+    pointer-events: none !important;
+    transition: opacity 0.15s ease;
+}

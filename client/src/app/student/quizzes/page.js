@@ -97,17 +97,42 @@ export default function StudentQuizzesPage() {
         setStarting(true);
         setStartError('');
 
+        const normalizedCode = accessCode.trim().toUpperCase();
+        const existingAttempt = attemptMap[selectedQuiz._id];
+
         try {
-            const res = await api.post('/attempts/start', {
-                quizId: selectedQuiz._id,
-                accessCode: accessCode.trim().toUpperCase(),
+            // If resuming an already in-progress attempt, skip instructions and jump right back in
+            if (existingAttempt?.status === 'in_progress') {
+                const res = await api.post('/attempts/start', {
+                    quizId: selectedQuiz._id,
+                    accessCode: normalizedCode,
+                });
+
+                if (typeof window !== 'undefined') {
+                    sessionStorage.setItem(
+                        `quizer_attempt_${selectedQuiz._id}`,
+                        JSON.stringify({
+                            attempt: res.data.attempt,
+                            quiz: res.data.quiz,
+                        })
+                    );
+                }
+
+                router.push(`/student/quizzes/${selectedQuiz._id}/attempt`);
+                return;
+            }
+
+            // New attempt: verify access code WITHOUT starting the timer yet, then show Instructions page
+            const res = await api.post(`/quizzes/${selectedQuiz._id}/verify-code`, {
+                accessCode: normalizedCode,
             });
 
             if (typeof window !== 'undefined') {
+                sessionStorage.removeItem(`quizer_attempt_${selectedQuiz._id}`);
                 sessionStorage.setItem(
-                    `quizer_attempt_${selectedQuiz._id}`,
+                    `quizer_pending_${selectedQuiz._id}`,
                     JSON.stringify({
-                        attempt: res.data.attempt,
+                        accessCode: normalizedCode,
                         quiz: res.data.quiz,
                     })
                 );
@@ -115,7 +140,7 @@ export default function StudentQuizzesPage() {
 
             router.push(`/student/quizzes/${selectedQuiz._id}/attempt`);
         } catch (err) {
-            setStartError(err.response?.data?.message || 'Could not start quiz.');
+            setStartError(err.response?.data?.message || 'Could not verify access code.');
         } finally {
             setStarting(false);
         }
