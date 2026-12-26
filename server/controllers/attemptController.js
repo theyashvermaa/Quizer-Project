@@ -1,3 +1,4 @@
+const {getIO} = require('../config/socket');
 const mongoose = require('mongoose');
 const Attempt = require('../models/Attempt');
 const Quiz = require('../models/Quiz');
@@ -291,6 +292,67 @@ const saveAnswer = async(req, res) => {
 };
 
 
+const calculateAttemptScore = (quiz, answers = []) => {
+    const answerMap = new Map();
+
+    answers.forEach(answer => {
+        answerMap.set(
+            answer.questionId.toString(),
+            answer
+        );
+    });
+
+    let score = 0;
+    let totalMarks = 0;
+
+    quiz.questions.forEach(question => {
+        totalMarks += question.marks;
+
+        const studentAnswer = answerMap.get(
+            question._id.toString()
+        );
+
+        if (!studentAnswer) return;
+
+        if (question.type === 'numeric') {
+            const value = studentAnswer.numericAnswer;
+            if (value === undefined || value === null) return;
+
+            const hasRange =
+                question.numericMin !== undefined &&
+                question.numericMin !== null &&
+                question.numericMax !== undefined &&
+                question.numericMax !== null;
+
+            if (hasRange) {
+                if (
+                    value >= question.numericMin - 1e-9 &&
+                    value <= question.numericMax + 1e-9
+                ) {
+                    score += question.marks;
+                }
+            } else if (
+                question.correctNumber !== undefined &&
+                question.correctNumber !== null &&
+                Math.abs(value - question.correctNumber) <= 1e-9
+            ) {
+                score += question.marks;
+            }
+        } else {
+            const selectedIndex = studentAnswer.selectedIndex;
+            if (
+                selectedIndex !== undefined &&
+                selectedIndex !== null &&
+                selectedIndex === question.correctIndex
+            ) {
+                score += question.marks;
+            }
+        }
+    });
+
+    return { score, totalMarks };
+};
+
 // 3. SUBMIT ATTEMPT (STUDENT)
 const submitAttempt = async (req, res) => {
     try {
@@ -339,60 +401,8 @@ const submitAttempt = async (req, res) => {
             });
         }
 
-        // Create Answer Lookup Map
-        const answerMap = new Map();
-
-        attempt.answers.forEach(answer => {
-            answerMap.set(
-                answer.questionId.toString(),
-                answer
-            );
-        });
-
-        // Calculate Score
-        let score = 0;
-        let totalMarks = 0;
-
-        quiz.questions.forEach(question => {
-            totalMarks += question.marks;
-
-            const studentAnswer = answerMap.get(
-                question._id.toString()
-            );
-
-            if (!studentAnswer) return;
-
-            if (question.type === 'numeric') {
-                const value = studentAnswer.numericAnswer;
-                if (value === undefined || value === null) return;
-
-                const hasRange =
-                    question.numericMin !== undefined &&
-                    question.numericMin !== null &&
-                    question.numericMax !== undefined &&
-                    question.numericMax !== null;
-
-                if (hasRange) {
-                    if (
-                        value >= question.numericMin - 1e-9 &&
-                        value <= question.numericMax + 1e-9
-                    ) {
-                        score += question.marks;
-                    }
-                } else if (
-                    question.correctNumber !== undefined &&
-                    question.correctNumber !== null &&
-                    Math.abs(value - question.correctNumber) <= 1e-9
-                ) {
-                    score += question.marks;
-                }
-            } else {
-                const selectedIndex = studentAnswer.selectedIndex;
-                if (selectedIndex !== undefined && selectedIndex !== null && selectedIndex === question.correctIndex){
-                    score += question.marks;
-                }
-            }
-        });
+        // Calculate Score using shared grading helper
+        const { score, totalMarks } = calculateAttemptScore(quiz, attempt.answers);
 
         // Update Attempt
         attempt.score = score;
@@ -401,6 +411,17 @@ const submitAttempt = async (req, res) => {
         attempt.submittedAt = new Date();
 
         await attempt.save();
+
+        emitToAdmin(quiz.createdBy, 'quiz:submitted', {
+            attemptId: attempt._id,
+            quizId: quiz._id,
+            quizTitle: quiz.title,
+            studentName: req.user.name,
+            studentEmail: req.user.email,
+            score,
+            totalMarks,
+            timestamp: attempt.submittedAt
+        });
 
         const response = {
             success: true,
@@ -573,4 +594,107 @@ const getAttemptsByQuiz = async (req, res) => {
     }
 };
 
-module.exports = { startAttempt, saveAnswer, submitAttempt, getMyAttempts, getAttemptById, getAttemptsByQuiz };
+const emitToAdmin = (adminId, event, payload) => {
+    try{
+        getIO().to(`admin:${adminId}`).emit(event, payload);
+    }catch(error){
+        console.error("Emit To Admin Error:", error);
+    }
+};
+
+const recordTabSwitch = async(req, res) => {
+    try{
+        const { attemptId } = req.params;
+
+        if(!mongoose.Types.ObjectId.isValid(attemptId)){
+            return res.status(400).json({
+                success: false,
+                message: "Invalid Attempt ID!"
+            });
+        }
+
+        const attempt = await Attempt.findById(attemptId);
+        if(!attempt){
+            return res.status(404).json({
+                success: false,
+                message: "Attempt Not Found!"
+            });
+        }
+
+        if(attempt.student.toString() !== req.user._id.toString()){
+            return res.status(403).json({
+                success: false,
+                message: "Access Denied!"
+            });
+        }
+
+        const quiz = await Quiz.findById(attempt.quiz).select(
+            '+questions.correctIndex +questions.correctNumber +questions.numericMin +questions.numericMax'
+        );
+        if(!quiz){
+            return res.status(404).json({
+                success: false,
+                message: "Quiz Not Found!"
+            });
+        }
+
+        if(attempt.status !== 'in_progress'){
+            return res.status(200).json({
+                success: true,
+                tabSwitchCount: attempt.tabSwitchCount,
+                maxTabSwitches: quiz.maxTabSwitches,
+                status: attempt.status,
+                disqualified: attempt.status === 'disqualified'
+            });
+        }
+
+        attempt.tabSwitchCount += 1;
+        const disqualified = attempt.tabSwitchCount >= quiz.maxTabSwitches;
+
+        if(disqualified){
+            const { score, totalMarks } = calculateAttemptScore(quiz, attempt.answers);
+            attempt.score = score;
+            attempt.totalMarks = totalMarks;
+            attempt.status = 'disqualified';
+            attempt.submittedAt = new Date();
+        }
+
+        await attempt.save();
+
+        emitToAdmin(
+            quiz.createdBy,
+            disqualified ? 'quiz:disqualified' : 'quiz:tab_switch',
+            {
+                attemptId: attempt._id,
+                quizId: quiz._id,
+                quizTitle: quiz.title,
+                studentName: req.user.name,
+                studentEmail: req.user.email,
+                tabSwitchCount: attempt.tabSwitchCount,
+                maxTabSwitches: quiz.maxTabSwitches,
+                ...(disqualified
+                    ? { score: attempt.score, totalMarks: attempt.totalMarks }
+                    : {}),
+                timestamp: new Date()
+            }
+        );
+
+        return res.status(200).json({
+            success: true,
+            tabSwitchCount: attempt.tabSwitchCount,
+            maxTabSwitches: quiz.maxTabSwitches,
+            status: attempt.status,
+            disqualified
+        });
+
+    }catch(error){
+        console.error("Record Tab Switch Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error!"
+        });
+    }
+};
+
+module.exports = { startAttempt, saveAnswer, submitAttempt, getMyAttempts, getAttemptById, getAttemptsByQuiz, recordTabSwitch };

@@ -13,6 +13,8 @@ import {
     ArrowLeft,
     AlertTriangle,
     Flag,
+    ShieldAlert,
+    ShieldX,
 } from 'lucide-react';
 
 import api from '@/lib/api';
@@ -53,13 +55,22 @@ export default function QuizAttemptPage() {
     const [submitting, setSubmitting] = useState(false);
     const [result, setResult] = useState(null);
 
+    // Tab-switch proctoring state
+    const [tabSwitchCount, setTabSwitchCount] = useState(0);
+    const [warningInfo, setWarningInfo] = useState(null); // { count, max }
+    const [disqualified, setDisqualified] = useState(false);
+
     const autoSubmittedRef = useRef(false);
     const numericSaveTimerRef = useRef(null);
     const pendingNumericRef = useRef(null);
+    const lastSwitchAtRef = useRef(0);
+    const switchInFlightRef = useRef(false);
 
     const hydrateAttempt = useCallback((attemptData, quizData) => {
         setAttempt(attemptData);
         setQuiz(quizData);
+        setTabSwitchCount(attemptData.tabSwitchCount || 0);
+        setDisqualified(attemptData.status === 'disqualified');
 
         const initialMap = {};
         (attemptData.answers || []).forEach((a) => {
@@ -182,7 +193,7 @@ export default function QuizAttemptPage() {
 
     // Server-authoritative countdown timer
     useEffect(() => {
-        if (!attempt?.expiresAt || result) return;
+        if (!attempt?.expiresAt || result || disqualified) return;
 
         const tick = () => {
             const secs = Math.max(
@@ -200,7 +211,66 @@ export default function QuizAttemptPage() {
         tick();
         const interval = setInterval(tick, 1000);
         return () => clearInterval(interval);
-    }, [attempt, result, handleSubmit]);
+    }, [attempt, result, disqualified, handleSubmit]);
+
+    // Tab-switch detection & backend-enforced disqualification
+    useEffect(() => {
+        if (!attempt?._id || result || disqualified) return;
+
+        const handleVisibilityChange = async () => {
+            if (!document.hidden) return;
+
+            const now = Date.now();
+            if (switchInFlightRef.current || now - lastSwitchAtRef.current < 1000) {
+                return;
+            }
+
+            lastSwitchAtRef.current = now;
+            switchInFlightRef.current = true;
+
+            try {
+                const res = await api.post(
+                    `/attempts/${attempt._id}/tab-switch`,
+                    {},
+                    { skipGlobalLoader: true }
+                );
+
+                const count = res.data.tabSwitchCount;
+                const max = res.data.maxTabSwitches;
+                setTabSwitchCount(count);
+
+                if (res.data.disqualified) {
+                    sessionStorage.removeItem(`quizer_attempt_${quizId}`);
+                    sessionStorage.removeItem(`quizer_review_${quizId}`);
+                    setWarningInfo(null);
+                    setDisqualified(true);
+                } else {
+                    // Sync updated count in sessionStorage so refresh stays accurate
+                    try {
+                        const raw = sessionStorage.getItem(`quizer_attempt_${quizId}`);
+                        if (raw) {
+                            const parsed = JSON.parse(raw);
+                            parsed.attempt.tabSwitchCount = count;
+                            sessionStorage.setItem(`quizer_attempt_${quizId}`, JSON.stringify(parsed));
+                        }
+                    } catch {
+                        // Ignore sessionStorage errors
+                    }
+
+                    setWarningInfo({ count, max });
+                }
+            } catch (err) {
+                setError(err.response?.data?.message || 'Failed to record tab switch.');
+            } finally {
+                switchInFlightRef.current = false;
+            }
+        };
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        return () => {
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
+    }, [attempt?._id, result, disqualified, quizId]);
 
     const handleUnlockWithCode = async (e) => {
         e.preventDefault();
@@ -355,12 +425,56 @@ export default function QuizAttemptPage() {
     const markedCount = Object.keys(markedForReview).length;
     const notSolvedCount = Math.max(0, questions.length - answeredCount);
     const isLowTime = remainingSeconds !== null && remainingSeconds <= 120;
+    const maxSwitches = quiz?.maxTabSwitches || 3;
+
+    let switchBadgeStyle = 'border-border bg-bg text-fg-muted';
+    if (tabSwitchCount >= maxSwitches - 1 && tabSwitchCount > 0) {
+        switchBadgeStyle = 'border-red-500/50 bg-red-500/15 text-red-600';
+    } else if (tabSwitchCount > 0) {
+        switchBadgeStyle = 'border-primary/60 bg-primary/20 text-accent';
+    }
+
+    const remainingWarnings = warningInfo ? Math.max(0, warningInfo.max - warningInfo.count) : 0;
 
     return (
         <ProtectedRoute allowedRoles={STUDENT_ROLES}>
             <main className="relative min-h-screen bg-bg text-fg flex flex-col transition-colors duration-300">
                 {loading ? (
                     <QuizLoader fullScreen label="Preparing your quiz..." />
+                ) : disqualified ? (
+                    <div className="relative flex-1 flex items-center justify-center px-4 py-12">
+                        <div className="absolute top-5 right-6">
+                            <ThemeToggle />
+                        </div>
+                        <div className="w-full max-w-md bg-surface border border-red-500/30 rounded-2xl shadow-xl p-8 text-center">
+                            <ShieldX size={56} className="mx-auto text-red-600 mb-4" />
+                            <h1 className="text-2xl font-bold text-red-600 mb-2">
+                                Disqualified
+                            </h1>
+                            <p className="text-sm text-fg-muted mb-5 leading-relaxed">
+                                You reached the maximum tab-switch limit (
+                                <strong className="text-fg">
+                                    {tabSwitchCount} / {maxSwitches}
+                                </strong>
+                                ). Your attempt has been locked and your instructor has been notified.
+                            </p>
+
+                            <div className="flex flex-col sm:flex-row gap-3">
+                                <Link
+                                    href="/student/attempts"
+                                    className="flex-1 rounded-lg bg-primary text-[#2b1d12] py-2.5 text-sm font-semibold hover:opacity-90 transition"
+                                >
+                                    My Attempts
+                                </Link>
+                                <Link
+                                    href="/student"
+                                    className="flex-1 rounded-lg border border-border py-2.5 text-sm font-semibold text-fg hover:bg-bg transition"
+                                >
+                                    Dashboard
+                                </Link>
+                            </div>
+                        </div>
+                    </div>
                 ) : result ? (
                     <div className="relative flex-1 flex items-center justify-center px-4 py-12">
                         <div className="absolute top-5 right-6">
@@ -480,6 +594,16 @@ export default function QuizAttemptPage() {
                                                 ? 'Save failed'
                                                 : `${answeredCount}/${questions.length} answered`}
                                     </span>
+
+                                    <div
+                                        title="Tab switches recorded"
+                                        className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold ${switchBadgeStyle}`}
+                                    >
+                                        <ShieldAlert size={14} />
+                                        <span>
+                                            {tabSwitchCount} / {maxSwitches}
+                                        </span>
+                                    </div>
 
                                     <div
                                         className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-1.5 font-mono font-bold text-base ${
@@ -767,6 +891,43 @@ export default function QuizAttemptPage() {
                                 </div>
                             </aside>
                         </div>
+
+                        {/* Tab-Switch Warning Modal */}
+                        {warningInfo && (
+                            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+                                <div className="w-full max-w-md bg-surface border border-red-500/40 rounded-2xl shadow-2xl p-7 text-center space-y-4">
+                                    <div className="w-14 h-14 mx-auto rounded-2xl bg-red-500/15 text-red-600 flex items-center justify-center">
+                                        <AlertTriangle size={30} />
+                                    </div>
+
+                                    <h2 className="text-xl font-bold text-fg">
+                                        Tab Switch Detected!
+                                    </h2>
+
+                                    <div className="inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-red-500/10 px-4 py-1 text-sm font-bold text-red-600">
+                                        <ShieldAlert size={15} />
+                                        Tab Switches: {warningInfo.count} / {warningInfo.max}
+                                    </div>
+
+                                    <p className="text-sm text-fg-muted leading-relaxed">
+                                        You cannot switch tabs during this quiz. If you do it{' '}
+                                        <strong className="text-red-600">
+                                            {remainingWarnings} more{' '}
+                                            {remainingWarnings === 1 ? 'time' : 'times'}
+                                        </strong>
+                                        , you will be disqualified.
+                                    </p>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setWarningInfo(null)}
+                                        className="w-full rounded-xl bg-primary text-[#2b1d12] py-2.5 text-sm font-semibold hover:opacity-90 transition cursor-pointer"
+                                    >
+                                        I Understand — Return to Quiz
+                                    </button>
+                                </div>
+                            </div>
+                        )}
                     </>
                 )}
             </main>

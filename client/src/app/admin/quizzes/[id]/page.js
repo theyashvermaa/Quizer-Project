@@ -44,6 +44,11 @@ export default function AdminQuizDetailPage() {
     const [copied, setCopied] = useState(false);
     const [busy, setBusy] = useState(false);
 
+    // Lazy-loaded Questions & Answer Key state
+    const [questions, setQuestions] = useState(null);
+    const [questionsOpen, setQuestionsOpen] = useState(false);
+    const [loadingQuestions, setLoadingQuestions] = useState(false);
+
     useEffect(() => {
         if (!id) return;
 
@@ -110,6 +115,32 @@ export default function AdminQuizDetailPage() {
         } catch (err) {
             setError(err.response?.data?.message || 'Failed to delete quiz.');
             setBusy(false);
+        }
+    };
+
+    const handleToggleQuestions = async () => {
+        if (questionsOpen) {
+            setQuestionsOpen(false);
+            return;
+        }
+
+        // Already fetched once — just reopen without hitting the network again
+        if (questions !== null) {
+            setQuestionsOpen(true);
+            return;
+        }
+
+        setLoadingQuestions(true);
+        setError('');
+
+        try {
+            const res = await api.get(`/quizzes/${id}?includeQuestions=true`);
+            setQuestions(res.data.quiz?.questions || []);
+            setQuestionsOpen(true);
+        } catch (err) {
+            setError(err.response?.data?.message || 'Failed to load questions.');
+        } finally {
+            setLoadingQuestions(false);
         }
     };
 
@@ -283,6 +314,9 @@ export default function AdminQuizDetailPage() {
                                         Average Score
                                     </p>
                                     <p className="text-3xl font-bold mt-1">{avgScore}</p>
+                                    <p className="text-[11px] text-fg-muted mt-1">
+                                        Excludes disqualified attempts
+                                    </p>
                                 </div>
                                 <div className="bg-surface/90 backdrop-blur-md border border-border rounded-2xl p-5 shadow-md">
                                     <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
@@ -340,9 +374,26 @@ export default function AdminQuizDetailPage() {
                                                             </span>
                                                         </td>
                                                         <td className="px-6 py-3.5 font-semibold">
-                                                            {attempt.status === 'in_progress'
-                                                                ? '—'
-                                                                : `${attempt.score} / ${attempt.totalMarks}`}
+                                                            {attempt.status === 'in_progress' ? (
+                                                                '—'
+                                                            ) : (
+                                                                <div>
+                                                                    <span
+                                                                        className={
+                                                                            attempt.status === 'disqualified'
+                                                                                ? 'text-red-600'
+                                                                                : ''
+                                                                        }
+                                                                    >
+                                                                        {attempt.score} / {attempt.totalMarks}
+                                                                    </span>
+                                                                    {attempt.status === 'disqualified' && (
+                                                                        <p className="text-[10px] font-medium text-fg-muted mt-0.5">
+                                                                            Excluded from average
+                                                                        </p>
+                                                                    )}
+                                                                </div>
+                                                            )}
                                                         </td>
                                                         <td className="px-6 py-3.5">
                                                             {attempt.tabSwitchCount || 0} / {quiz.maxTabSwitches}
@@ -358,68 +409,107 @@ export default function AdminQuizDetailPage() {
                                 )}
                             </div>
 
-                            {/* Questions & Answer Key */}
+                            {/* Lazy-loaded Questions & Answer Key */}
                             <div className="bg-surface/90 backdrop-blur-md border border-border rounded-2xl shadow-xl p-6 sm:p-8 space-y-5">
-                                <h2 className="text-lg font-bold">
-                                    Questions & Answer Key ({quiz.questions?.length || 0})
-                                </h2>
-
-                                {quiz.questions?.map((q, qIndex) => (
-                                    <div
-                                        key={q._id || qIndex}
-                                        className="rounded-xl border border-border bg-bg/60 p-5 space-y-3"
-                                    >
-                                        <div className="flex items-start justify-between gap-4">
-                                            <div className="font-semibold flex-1 min-w-0">
-                                                <span className="text-accent mr-2">Q{qIndex + 1}.</span>
-                                                <span className="whitespace-pre-wrap break-words leading-relaxed">
-                                                    {q.text}
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center gap-2 shrink-0">
-                                                <span className="text-[11px] font-semibold uppercase rounded-full border border-border bg-surface px-2.5 py-0.5 text-fg-muted">
-                                                    {q.type === 'numeric' ? 'Numeric' : 'MCQ'}
-                                                </span>
-                                                <span className="text-xs font-semibold rounded-full bg-primary/20 text-accent px-2.5 py-0.5">
-                                                    {q.marks} {q.marks === 1 ? 'mark' : 'marks'}
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        {q.type === 'numeric' ? (
-                                            <div className="inline-flex items-center gap-2 rounded-lg border border-green-500/40 bg-green-500/10 text-green-700 dark:text-green-400 font-semibold px-4 py-2 text-sm">
-                                                <CheckCircle2 size={15} className="shrink-0" />
-                                                <span>
-                                                    {q.numericMin !== null &&
-                                                    q.numericMin !== undefined &&
-                                                    q.numericMax !== null &&
-                                                    q.numericMax !== undefined
-                                                        ? `Accepted Range: ${q.numericMin} to ${q.numericMax}`
-                                                        : `Correct Answer: ${q.correctNumber}`}
-                                                </span>
-                                            </div>
-                                        ) : (
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                            {q.options?.map((opt, optIndex) => {
-                                                const isCorrect = optIndex === q.correctIndex;
-                                                return (
-                                                    <div
-                                                        key={optIndex}
-                                                        className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
-                                                            isCorrect
-                                                                ? 'border-green-500/40 bg-green-500/10 text-green-700 dark:text-green-400 font-semibold'
-                                                                : 'border-border bg-surface text-fg-muted'
-                                                        }`}
-                                                    >
-                                                        {isCorrect && <CheckCircle2 size={15} className="shrink-0" />}
-                                                        <span>{opt}</span>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                        )}
+                                <div className="flex flex-wrap items-center justify-between gap-4">
+                                    <div>
+                                        <h2 className="text-lg font-bold">
+                                            Questions &amp; Answer Key
+                                            {questions !== null ? ` (${questions.length})` : ''}
+                                        </h2>
+                                        <p className="text-xs text-fg-muted mt-0.5">
+                                            Loaded on demand to keep this dashboard fast.
+                                        </p>
                                     </div>
-                                ))}
+
+                                    <button
+                                        type="button"
+                                        disabled={loadingQuestions}
+                                        onClick={handleToggleQuestions}
+                                        className="inline-flex items-center gap-2 rounded-lg bg-primary text-[#2b1d12] px-4 py-2 text-sm font-semibold hover:opacity-90 transition disabled:opacity-60 cursor-pointer"
+                                    >
+                                        {questionsOpen ? <EyeOff size={16} /> : <Eye size={16} />}
+                                        {loadingQuestions
+                                            ? 'Loading...'
+                                            : questionsOpen
+                                              ? 'Hide Questions'
+                                              : questions !== null
+                                                ? 'Show Questions'
+                                                : 'Load Questions & Answer Key'}
+                                    </button>
+                                </div>
+
+                                {questionsOpen && questions && (
+                                    questions.length === 0 ? (
+                                        <p className="text-sm text-fg-muted text-center py-6">
+                                            This quiz has no questions yet.
+                                        </p>
+                                    ) : (
+                                        <div className="space-y-4 pt-2 border-t border-border">
+                                            {questions.map((q, qIndex) => (
+                                                <div
+                                                    key={q._id || qIndex}
+                                                    className="rounded-xl border border-border bg-bg/60 p-5 space-y-3"
+                                                >
+                                                    <div className="flex items-start justify-between gap-4">
+                                                        <div className="font-semibold flex-1 min-w-0">
+                                                            <span className="text-accent mr-2">Q{qIndex + 1}.</span>
+                                                            <span className="whitespace-pre-wrap break-words leading-relaxed">
+                                                                {q.text}
+                                                            </span>
+                                                        </div>
+                                                        <div className="flex items-center gap-2 shrink-0">
+                                                            <span className="text-[11px] font-semibold uppercase rounded-full border border-border bg-surface px-2.5 py-0.5 text-fg-muted">
+                                                                {q.type === 'numeric' ? 'Numeric' : 'MCQ'}
+                                                            </span>
+                                                            <span className="text-xs font-semibold rounded-full bg-primary/20 text-accent px-2.5 py-0.5">
+                                                                {q.marks} {q.marks === 1 ? 'mark' : 'marks'}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+
+                                                    {q.type === 'numeric' ? (
+                                                        <div className="inline-flex items-center gap-2 rounded-lg border border-green-500/40 bg-green-500/10 text-green-700 dark:text-green-400 font-semibold px-4 py-2 text-sm">
+                                                            <CheckCircle2 size={15} className="shrink-0" />
+                                                            <span>
+                                                                {q.numericMin !== null &&
+                                                                q.numericMin !== undefined &&
+                                                                q.numericMax !== null &&
+                                                                q.numericMax !== undefined
+                                                                    ? `Accepted Range: ${q.numericMin} to ${q.numericMax}`
+                                                                    : `Correct Answer: ${q.correctNumber}`}
+                                                            </span>
+                                                        </div>
+                                                    ) : (
+                                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                            {q.options?.map((opt, optIndex) => {
+                                                                const isCorrect = optIndex === q.correctIndex;
+                                                                return (
+                                                                    <div
+                                                                        key={optIndex}
+                                                                        className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
+                                                                            isCorrect
+                                                                                ? 'border-green-500/40 bg-green-500/10 text-green-700 dark:text-green-400 font-semibold'
+                                                                                : 'border-border bg-surface text-fg-muted'
+                                                                        }`}
+                                                                    >
+                                                                        {isCorrect && (
+                                                                            <CheckCircle2
+                                                                                size={15}
+                                                                                className="shrink-0"
+                                                                            />
+                                                                        )}
+                                                                        <span>{opt}</span>
+                                                                    </div>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )
+                                )}
                             </div>
                         </>
                     )}

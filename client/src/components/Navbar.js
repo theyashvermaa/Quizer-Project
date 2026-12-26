@@ -3,11 +3,25 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Menu, X, ChevronDown, UserPen, Sun, Moon, LogOut } from 'lucide-react';
+import {
+    Menu,
+    X,
+    ChevronDown,
+    UserPen,
+    Sun,
+    Moon,
+    LogOut,
+    Bell,
+    CheckCircle2,
+    AlertTriangle,
+    ShieldX,
+    Trash2,
+} from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
+import { useNotifications } from '@/context/NotificationContext';
 import ThemeToggle from '@/components/ThemeToggle';
 import BrandLogo from '@/components/BrandLogo';
 
@@ -52,27 +66,34 @@ const isActiveRoute = (pathname, href) => {
 const Navbar = () => {
     const { user, logout } = useAuth();
     const { theme, toggleTheme } = useTheme();
+    const { notifications, unreadCount, markAllRead, clearNotifications } = useNotifications();
     const router = useRouter();
     const pathname = usePathname();
 
     const [mobileOpen, setMobileOpen] = useState(false);
     const [profileOpen, setProfileOpen] = useState(false);
+    const [notifOpen, setNotifOpen] = useState(false);
     const profileRef = useRef(null);
+    const notifRef = useRef(null);
 
     const navLinks = getNavLinks(user);
     const initial = user?.name?.trim()?.charAt(0)?.toUpperCase() || 'U';
 
-    // Close profile dropdown on outside click or Escape
+    // Close dropdowns on outside click or Escape
     useEffect(() => {
         const handleOutsideClick = (event) => {
             if (profileRef.current && !profileRef.current.contains(event.target)) {
                 setProfileOpen(false);
+            }
+            if (notifRef.current && !notifRef.current.contains(event.target)) {
+                setNotifOpen(false);
             }
         };
 
         const handleKeyDown = (event) => {
             if (event.key === 'Escape') {
                 setProfileOpen(false);
+                setNotifOpen(false);
             }
         };
 
@@ -87,8 +108,32 @@ const Navbar = () => {
     // Close menus when route changes
     useEffect(() => {
         setProfileOpen(false);
+        setNotifOpen(false);
         setMobileOpen(false);
     }, [pathname]);
+
+    const handleToggleNotifications = () => {
+        setProfileOpen(false);
+        setNotifOpen((prev) => {
+            const next = !prev;
+            if (next) markAllRead();
+            return next;
+        });
+    };
+
+    const formatNotifTime = (isoDate) => {
+        if (!isoDate) return '';
+        return new Date(isoDate).toLocaleTimeString(undefined, {
+            hour: '2-digit',
+            minute: '2-digit',
+        });
+    };
+
+    const renderNotifIcon = (type) => {
+        if (type === 'submitted') return <CheckCircle2 size={16} className="text-green-600 shrink-0 mt-0.5" />;
+        if (type === 'disqualified') return <ShieldX size={16} className="text-red-600 shrink-0 mt-0.5" />;
+        return <AlertTriangle size={16} className="text-accent shrink-0 mt-0.5" />;
+    };
 
     const handleLogout = () => {
         setProfileOpen(false);
@@ -134,6 +179,85 @@ const Navbar = () => {
                 {/* Right Side Actions */}
                 <div className="hidden lg:flex items-center gap-3 shrink-0">
                     {user ? (
+                        <>
+                            {user.role === 'admin' && (
+                                <div ref={notifRef} className="relative">
+                                    <button
+                                        type="button"
+                                        onClick={handleToggleNotifications}
+                                        aria-label="Notifications"
+                                        aria-expanded={notifOpen}
+                                        className="relative p-2.5 rounded-xl border border-border bg-bg/60 text-fg hover:bg-surface transition cursor-pointer"
+                                    >
+                                        <Bell size={19} />
+                                        {unreadCount > 0 && (
+                                            <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center shadow">
+                                                {unreadCount > 9 ? '9+' : unreadCount}
+                                            </span>
+                                        )}
+                                    </button>
+
+                                    <AnimatePresence>
+                                        {notifOpen && (
+                                            <motion.div
+                                                initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                                exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                                                transition={{ duration: 0.16 }}
+                                                className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-2xl border border-border bg-surface shadow-2xl overflow-hidden z-50"
+                                            >
+                                                <div className="px-4 py-3 border-b border-border bg-bg/40 flex items-center justify-between">
+                                                    <p className="text-sm font-bold text-fg">
+                                                        Live Alerts
+                                                    </p>
+                                                    {notifications.length > 0 && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={clearNotifications}
+                                                            className="inline-flex items-center gap-1 text-xs font-medium text-fg-muted hover:text-red-600 transition cursor-pointer"
+                                                        >
+                                                            <Trash2 size={12} />
+                                                            Clear
+                                                        </button>
+                                                    )}
+                                                </div>
+
+                                                <div className="max-h-80 overflow-y-auto divide-y divide-border">
+                                                    {notifications.length === 0 ? (
+                                                        <div className="p-6 text-center text-xs text-fg-muted">
+                                                            No alerts yet. You&apos;ll be notified live when students submit or get disqualified.
+                                                        </div>
+                                                    ) : (
+                                                        notifications.map((item) => (
+                                                            <Link
+                                                                key={item.id}
+                                                                href={
+                                                                    item.quizId
+                                                                        ? `/admin/quizzes/${item.quizId}`
+                                                                        : '/admin/quizzes'
+                                                                }
+                                                                onClick={() => setNotifOpen(false)}
+                                                                className="flex items-start gap-3 px-4 py-3 hover:bg-bg/50 transition"
+                                                            >
+                                                                {renderNotifIcon(item.type)}
+                                                                <div className="min-w-0 flex-1">
+                                                                    <p className="text-xs text-fg leading-relaxed">
+                                                                        {item.message}
+                                                                    </p>
+                                                                    <p className="text-[10px] text-fg-muted mt-1">
+                                                                        {formatNotifTime(item.timestamp)}
+                                                                    </p>
+                                                                </div>
+                                                            </Link>
+                                                        ))
+                                                    )}
+                                                </div>
+                                            </motion.div>
+                                        )}
+                                    </AnimatePresence>
+                                </div>
+                            )}
+
                         <div ref={profileRef} className="relative">
                             <button
                                 type="button"
@@ -226,6 +350,7 @@ const Navbar = () => {
                                 )}
                             </AnimatePresence>
                         </div>
+                        </>
                     ) : (
                         <>
                             <ThemeToggle />

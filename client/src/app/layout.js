@@ -3,6 +3,7 @@ import './globals.css';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { LoadingProvider } from '@/context/LoadingContext';
 import { AuthProvider } from '@/context/AuthContext';
+import { NotificationProvider } from '@/context/NotificationContext';
 
 const geistSans = Geist({
     variable: '--font-geist-sans',
@@ -30,7 +31,9 @@ export default function RootLayout({ children }) {
                 <ThemeProvider>
                     <LoadingProvider>
                         <AuthProvider>
-                            {children}
+                            <NotificationProvider>
+                                {children}
+                            </NotificationProvider>
                         </AuthProvider>
                     </LoadingProvider>
                 </ThemeProvider>

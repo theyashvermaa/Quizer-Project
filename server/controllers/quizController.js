@@ -146,9 +146,21 @@ const getQuizById = async(req, res) => {
             });
         }
 
-        // ADMIN: Fetch quiz with correct answers
+        // ADMIN: Fetch quiz metadata fast by default; load questions & answer keys only when requested
         if(req.user.role === 'admin') {
-            const quiz = await Quiz.findById(id).select('+questions.correctIndex +questions.correctNumber +questions.numericMin +questions.numericMax').populate('group', 'name inviteCode').populate('createdBy', 'name email');
+            const includeQuestions = req.query.includeQuestions === 'true';
+
+            const quizQuery = Quiz.findById(id)
+                .populate('group', 'name inviteCode')
+                .populate('createdBy', 'name email');
+
+            if(includeQuestions) {
+                quizQuery.select('+questions.correctIndex +questions.correctNumber +questions.numericMin +questions.numericMax');
+            } else {
+                quizQuery.select('-questions');
+            }
+
+            const quiz = await quizQuery;
 
             if(!quiz) {
                 return res.status(404).json({
