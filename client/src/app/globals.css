@@ -2,22 +2,22 @@
 @import "tailwindcss";
 
 :root {
-    /* Light Mode — Beige, Yellow & Brown */
+    /* Light Mode — Warm Beige, Yellow & Brown */
     color-scheme: light;
 
-    --bg: #f3ecda;
-    --surface: #fffbf0;
-    --fg: #3b2a1e;
-    --fg-muted: #7a5f49;
+    --bg: #e6d7b9;
+    --surface: #f3e8d0;
+    --fg: #342317;
+    --fg-muted: #6b513d;
     --primary: #eab308;
     --accent: #6f4e37;
-    --border: #dfd3ba;
+    --border: #cbb692;
 
-    --grid-line: rgba(111, 78, 55, 0.11);
-    --orb-1: rgba(245, 170, 0, 0.45);
-    --orb-2: rgba(146, 84, 32, 0.28);
-    --orb-3: rgba(255, 204, 0, 0.40);
-    --spotlight: rgba(245, 165, 0, 0.36);
+    --grid-line: rgba(92, 62, 38, 0.12);
+    --orb-1: rgba(245, 168, 0, 0.45);
+    --orb-2: rgba(130, 74, 28, 0.28);
+    --orb-3: rgba(255, 200, 0, 0.38);
+    --spotlight: rgba(245, 160, 0, 0.38);
 }
 
 [data-theme="dark"] {
