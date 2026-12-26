@@ -1,28 +1,36 @@
 import Link from 'next/link';
 
 import InteractiveBackground from '@/components/InteractiveBackground';
-import ThemeToggle from '@/components/ThemeToggle';
+import Navbar from '@/components/Navbar';
+import BrandLogo from '@/components/BrandLogo';
+import InteractiveTitle from '@/components/InteractiveTitle';
 
 export default function Home() {
     return (
-        <main className="relative min-h-screen flex flex-col items-center justify-center px-6 text-fg">
+        <main className="relative min-h-screen flex flex-col text-fg">
 
             {/* Animated Background */}
             <InteractiveBackground />
 
-            {/* Theme Toggle */}
-            <div className="absolute top-6 right-6 z-10">
-                <ThemeToggle />
-            </div>
+            {/* Top Navbar */}
+            <Navbar />
+
+            {/* Hero Wrapper */}
+            <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 py-12">
 
             {/* Hero Section */}
-            <div className="relative z-10 text-center max-w-2xl">
+            <div className="text-center max-w-2xl">
+
+                {/* Top Center Logo */}
+                <div className="flex justify-center mb-1">
+                    <BrandLogo size={150} />
+                </div>
 
                 {/* Brand */}
-                <h1 className="text-5xl sm:text-7xl font-extrabold tracking-tight">
-                    Quizer
-                    <span className="text-primary">.</span>
-                </h1>
+                <InteractiveTitle
+                    text="Quizer."
+                    className="text-5xl sm:text-7xl font-extrabold tracking-tight"
+                />
 
                 {/* Tagline */}
                 <p className="mt-5 text-lg sm:text-xl text-fg-muted tracking-wide">
@@ -55,8 +63,10 @@ export default function Home() {
 
             </div>
 
+            </div>
+
             {/* Footer */}
-            <p className="absolute bottom-6 text-xs text-fg-muted">
+            <p className="relative z-10 text-center pb-6 text-xs text-fg-muted">
                 © {new Date().getFullYear()} Quizer. All rights reserved.
             </p>
 

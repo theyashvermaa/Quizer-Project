@@ -8,7 +8,7 @@ import { motion } from 'framer-motion';
 
 import { useAuth } from '@/context/AuthContext';
 import InteractiveBackground from '@/components/InteractiveBackground';
-import ThemeToggle from '@/components/ThemeToggle';
+import Navbar from '@/components/Navbar';
 
 export default function RegisterPage() {
 
@@ -46,15 +46,16 @@ export default function RegisterPage() {
     };
 
     return (
-        <main className="relative min-h-screen flex items-center justify-center px-4 py-10 text-fg">
+        <main className="relative min-h-screen flex flex-col text-fg">
 
             {/* Animated background */}
             <InteractiveBackground />
 
-            {/* Theme toggle */}
-            <div className="absolute top-6 right-6 z-10">
-                <ThemeToggle />
-            </div>
+            {/* Top Navbar */}
+            <Navbar />
+
+            {/* Centered Form Wrapper */}
+            <div className="relative z-10 flex-1 flex items-center justify-center px-4 py-10">
 
             {/* Register Card */}
             <motion.div
@@ -176,6 +177,8 @@ export default function RegisterPage() {
                 </p>
 
             </motion.div>
+
+            </div>
 
         </main>
     );
