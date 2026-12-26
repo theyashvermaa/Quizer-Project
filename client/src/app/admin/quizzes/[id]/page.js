@@ -157,9 +157,9 @@ export default function AdminQuizDetailPage() {
     const avgScore =
         submittedAttempts.length > 0
             ? (
-                  submittedAttempts.reduce((sum, a) => sum + (a.score || 0), 0) /
-                  submittedAttempts.length
-              ).toFixed(1)
+                submittedAttempts.reduce((sum, a) => sum + (a.score || 0), 0) /
+                submittedAttempts.length
+            ).toFixed(1)
             : '—';
 
     return (
@@ -202,11 +202,10 @@ export default function AdminQuizDetailPage() {
                                     <div className="space-y-3">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span
-                                                className={`rounded-full px-3 py-0.5 text-xs font-semibold border ${
-                                                    quiz.isPublished
+                                                className={`rounded-full px-3 py-0.5 text-xs font-semibold border ${quiz.isPublished
                                                         ? 'bg-green-500/15 text-green-700 dark:text-green-400 border-green-500/30'
                                                         : 'bg-primary/20 text-accent border-primary/30'
-                                                }`}
+                                                    }`}
                                             >
                                                 {quiz.isPublished ? 'Published' : 'Draft'}
                                             </span>
@@ -366,9 +365,8 @@ export default function AdminQuizDetailPage() {
                                                         </td>
                                                         <td className="px-6 py-3.5">
                                                             <span
-                                                                className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${
-                                                                    STATUS_STYLES[attempt.status] || ''
-                                                                }`}
+                                                                className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${STATUS_STYLES[attempt.status] || ''
+                                                                    }`}
                                                             >
                                                                 {attempt.status.replace('_', ' ')}
                                                             </span>
@@ -432,10 +430,10 @@ export default function AdminQuizDetailPage() {
                                         {loadingQuestions
                                             ? 'Loading...'
                                             : questionsOpen
-                                              ? 'Hide Questions'
-                                              : questions !== null
-                                                ? 'Show Questions'
-                                                : 'Load Questions & Answer Key'}
+                                                ? 'Hide Questions'
+                                                : questions !== null
+                                                    ? 'Show Questions'
+                                                    : 'Load Questions & Answer Key'}
                                     </button>
                                 </div>
 
@@ -473,9 +471,9 @@ export default function AdminQuizDetailPage() {
                                                             <CheckCircle2 size={15} className="shrink-0" />
                                                             <span>
                                                                 {q.numericMin !== null &&
-                                                                q.numericMin !== undefined &&
-                                                                q.numericMax !== null &&
-                                                                q.numericMax !== undefined
+                                                                    q.numericMin !== undefined &&
+                                                                    q.numericMax !== null &&
+                                                                    q.numericMax !== undefined
                                                                     ? `Accepted Range: ${q.numericMin} to ${q.numericMax}`
                                                                     : `Correct Answer: ${q.correctNumber}`}
                                                             </span>
@@ -487,11 +485,10 @@ export default function AdminQuizDetailPage() {
                                                                 return (
                                                                     <div
                                                                         key={optIndex}
-                                                                        className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
-                                                                            isCorrect
-                                                                                ? 'border-green-500/40 bg-green-500/10 text-green-700 dark:text-green-400 font-semibold'
-                                                                                : 'border-border bg-surface text-fg-muted'
-                                                                        }`}
+                                                                        className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${isCorrect
+                                                                            ? 'border-green-500/40 bg-green-500/10 text-green-700 dark:text-green-400 font-semibold'
+                                                                            : 'border-border bg-surface text-fg-muted'
+                                                                            }`}
                                                                     >
                                                                         {isCorrect && (
                                                                             <CheckCircle2
