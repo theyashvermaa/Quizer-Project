@@ -6,6 +6,8 @@ const authRoutes = require("./routes/authRoutes");
 const groupRoutes = require("./routes/groupRoutes");
 const quizRoutes = require("./routes/quizRoutes");
 const attemptRoutes = require("./routes/attemptRoutes");
+const http = require('http');
+const { initSocket} = require('./config/socket');
 
 dotenv.config();
 
@@ -27,12 +29,20 @@ app.get('/api/health', (req, res) =>{
     });
 });
 
+const server = http.createServer(app);
+initSocket(server);
+
 const startServer = async () =>{
-    await connectDB();
-    const PORT = process.env.PORT || 5000;
-    app.listen(PORT, () => {
-        console.log(`Server is running at http://localhost:${PORT}`);
-    });
-}
+    try{
+        await connectDB();
+        const PORT = process.env.PORT || 5000;
+        server.listen(PORT, () => {
+            console.log(`Server is running at http://localhost:${PORT}`);
+        });
+    }catch(error){
+        console.error('Failed to start server:', error.message);
+        process.exit(1);
+    }  
+};
 
 startServer();
