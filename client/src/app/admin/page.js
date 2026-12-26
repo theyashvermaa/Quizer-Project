@@ -22,7 +22,8 @@ const adminFeatures = [
     {
         title: 'Quizzes',
         description: 'Create quizzes, assign them to groups, and manage deadlines and results.',
-        icon: ClipboardList
+        icon: ClipboardList,
+        href: '/admin/quizzes'
     },
     {
         title: 'Live Proctoring & Analytics',
