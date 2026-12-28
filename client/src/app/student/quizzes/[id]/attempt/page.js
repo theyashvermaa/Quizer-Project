@@ -28,6 +28,7 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import ThemeToggle from '@/components/ThemeToggle';
 import QuizLoader from '@/components/QuizLoader';
 import StudentProctor from '@/components/StudentProctor';
+import BrandLogo from '@/components/BrandLogo';
 
 const STUDENT_ROLES = ['student'];
 
@@ -671,21 +672,24 @@ export default function QuizAttemptPage() {
                         </div>
 
                         <div className="w-full max-w-2xl bg-surface border border-border rounded-2xl shadow-2xl p-6 sm:p-9 space-y-6">
-                            <div className="space-y-2 border-b border-border pb-5">
-                                <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-accent">
-                                    <FileText size={14} />
-                                    Before You Begin
-                                </p>
-                                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                                    {pendingQuiz.quiz?.title}
-                                </h1>
-                                <p className="text-sm text-fg-muted">
-                                    Please read all instructions carefully. Your{' '}
-                                    <strong className="text-fg">
-                                        {pendingQuiz.quiz?.durationMinutes}-minute
-                                    </strong>{' '}
-                                    timer has <strong className="text-fg">not started yet</strong>.
-                                </p>
+                            <div className="flex items-start justify-between gap-4 border-b border-border pb-5">
+                                <div className="space-y-2">
+                                    <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-accent">
+                                        <FileText size={14} />
+                                        Before You Begin
+                                    </p>
+                                    <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                                        {pendingQuiz.quiz?.title}
+                                    </h1>
+                                    <p className="text-sm text-fg-muted">
+                                        Please Read All Instructions Carefully. Your{' '}
+                                        <strong className="text-fg">
+                                            {pendingQuiz.quiz?.durationMinutes}-Minute
+                                        </strong>{' '}
+                                        Timer Has <strong className="text-fg">Not Started Yet</strong>.
+                                    </p>
+                                </div>
+                                <BrandLogo size={54} className="hidden sm:inline-flex" />
                             </div>
 
                             <ul className="space-y-3.5 text-sm">
@@ -788,7 +792,7 @@ export default function QuizAttemptPage() {
 
                             <h1 className="text-2xl font-bold mb-2">Enter Quiz Access Code</h1>
                             <p className="text-sm text-fg-muted mb-5">
-                                Enter the access code to start or resume your attempt.
+                                Enter The Access Code To Start Or Resume Your Attempt.
                             </p>
 
                             <form onSubmit={handleUnlockWithCode} className="space-y-4">
@@ -827,13 +831,16 @@ export default function QuizAttemptPage() {
                 ) : (
                     <>
                         {/* Calm Top Exam Bar */}
-                        <header className="sticky top-0 z-20 bg-surface border-b border-border px-6 py-3.5">
+                        <header className="sticky top-0 z-20 bg-surface border-b border-border px-6 py-3">
                             <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
-                                <div className="min-w-0">
-                                    <p className="text-[11px] uppercase tracking-wider font-semibold text-accent">
-                                        Quizer Assessment
-                                    </p>
-                                    <h1 className="text-lg font-bold truncate">{quiz?.title}</h1>
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <BrandLogo size={42} />
+                                    <div className="min-w-0">
+                                        <p className="text-[11px] uppercase tracking-wider font-semibold text-accent">
+                                            Quizer Assessment
+                                        </p>
+                                        <h1 className="text-lg font-bold truncate">{quiz?.title}</h1>
+                                    </div>
                                 </div>
 
                                 <div className="flex items-center gap-4">

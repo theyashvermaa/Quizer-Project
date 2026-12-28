@@ -51,6 +51,10 @@
     --font-mono: var(--font-geist-mono);
 }
 
+html {
+    scroll-behavior: smooth;
+}
+
 body {
     background: var(--bg);
     color: var(--fg);
@@ -78,12 +82,15 @@ body {
     animation: quizer-shimmer 1.4s ease-in-out infinite;
 }
 
-/* Global anti-spam dim & block for disabled or click-locked buttons */
+/* Global anti-spam dim & block for disabled or request-locked buttons & links */
 button:disabled,
 button[data-locked="true"],
-a[data-locked="true"] {
-    opacity: 0.55 !important;
+a[data-locked="true"],
+body[data-request-busy="true"] button[type="submit"],
+body[data-request-busy="true"] button[data-action="true"] {
+    opacity: 0.45 !important;
     cursor: not-allowed !important;
     pointer-events: none !important;
-    transition: opacity 0.15s ease;
+    filter: grayscale(0.25);
+    transition: opacity 0.15s ease, filter 0.15s ease;
 }

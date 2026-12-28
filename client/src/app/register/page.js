@@ -5,12 +5,14 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
+import { GraduationCap, ClipboardList } from 'lucide-react';
 
 import { useAuth } from '@/context/AuthContext';
 import InteractiveBackground from '@/components/InteractiveBackground';
 import Navbar from '@/components/Navbar';
 import PasswordInput from '@/components/PasswordInput';
 import PasswordRequirements, { isStrongPassword } from '@/components/PasswordRequirements';
+import BrandLogo from '@/components/BrandLogo';
 
 export default function RegisterPage() {
 
@@ -21,6 +23,7 @@ export default function RegisterPage() {
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [role, setRole] = useState('student');
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
@@ -38,10 +41,10 @@ export default function RegisterPage() {
         setSubmitting(true);
 
         try {
-            await register(name, email, password);
+            const user = await register(name, email, password, role);
 
-            // All newly registered users start as students
-            router.push('/student');
+            // Redirect according to the selected role
+            router.push(user.role === 'admin' ? '/admin' : '/student');
 
         } catch (err) {
             setError(
@@ -75,6 +78,9 @@ export default function RegisterPage() {
 
                 {/* Heading */}
                 <div className="text-center mb-8">
+                    <div className="flex justify-center mb-3">
+                        <BrandLogo size={54} />
+                    </div>
                     <h1 className="text-3xl font-bold tracking-tight">
                         Create Account
                     </h1>
@@ -93,6 +99,56 @@ export default function RegisterPage() {
 
                 {/* Register Form */}
                 <form onSubmit={handleSubmit} className="space-y-5">
+
+                    {/* Account Role Selector */}
+                    <div>
+                        <p className="block text-sm font-medium mb-2">
+                            I Am Signing Up As
+                        </p>
+                        <div className="grid grid-cols-2 gap-3">
+                            <button
+                                type="button"
+                                onClick={() => setRole('student')}
+                                className={`rounded-xl border p-3 text-left transition cursor-pointer ${
+                                    role === 'student'
+                                        ? 'border-primary bg-primary/20 text-fg ring-1 ring-primary/50'
+                                        : 'border-border bg-bg/60 text-fg-muted hover:text-fg hover:bg-bg'
+                                }`}
+                            >
+                                <GraduationCap
+                                    size={20}
+                                    className={role === 'student' ? 'text-accent mb-1.5' : 'mb-1.5'}
+                                />
+                                <p className="text-sm font-bold text-fg leading-tight">
+                                    Student
+                                </p>
+                                <p className="text-[11px] text-fg-muted mt-0.5 leading-snug">
+                                    Join Groups &amp; Attempt Quizzes
+                                </p>
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => setRole('admin')}
+                                className={`rounded-xl border p-3 text-left transition cursor-pointer ${
+                                    role === 'admin'
+                                        ? 'border-primary bg-primary/20 text-fg ring-1 ring-primary/50'
+                                        : 'border-border bg-bg/60 text-fg-muted hover:text-fg hover:bg-bg'
+                                }`}
+                            >
+                                <ClipboardList
+                                    size={20}
+                                    className={role === 'admin' ? 'text-accent mb-1.5' : 'mb-1.5'}
+                                />
+                                <p className="text-sm font-bold text-fg leading-tight">
+                                    Admin / Creator
+                                </p>
+                                <p className="text-[11px] text-fg-muted mt-0.5 leading-snug">
+                                    Create Groups &amp; Host Quizzes
+                                </p>
+                            </button>
+                        </div>
+                    </div>
 
                     {/* Name */}
                     <div>

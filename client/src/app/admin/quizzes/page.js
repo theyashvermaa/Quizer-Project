@@ -130,7 +130,7 @@ export default function AdminQuizzesPage() {
                             </p>
                             <h1 className="text-3xl font-bold tracking-tight">Your Quizzes</h1>
                             <p className="text-fg-muted text-sm mt-2">
-                                Build MCQ assessments, publish them to groups, and share their unique access codes.
+                                Build MCQ Assessments, Publish Them To Groups, And Share Their Unique Access Codes.
                             </p>
                         </div>
 
@@ -154,9 +154,9 @@ export default function AdminQuizzesPage() {
                     ) : quizzes.length === 0 ? (
                         <div className="bg-surface/80 backdrop-blur-md border border-border rounded-2xl p-12 text-center">
                             <ClipboardList size={38} className="mx-auto text-accent mb-3" />
-                            <h2 className="text-lg font-semibold">No quizzes created yet</h2>
+                            <h2 className="text-lg font-semibold">No Quizzes Created Yet</h2>
                             <p className="text-sm text-fg-muted mt-1 mb-6">
-                                Create your first quiz with custom timer, deadline, and unique access code.
+                                Create Your First Quiz With Custom Timer, Deadline, And Unique Access Code.
                             </p>
                             <Link
                                 href="/admin/quizzes/new"

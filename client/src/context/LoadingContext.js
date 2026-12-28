@@ -21,10 +21,44 @@ export const LoadingProvider = ({ children }) => {
     const [pendingCount, setPendingCount] = useState(0);
     const [routeLoading, setRouteLoading] = useState(false);
     const safetyTimerRef = useRef(null);
+    const lastClickedRef = useRef(null);
+    const lastClickedTimerRef = useRef(null);
+    const lockedElementsRef = useRef(new Set());
+    const lockSafetyTimerRef = useRef(null);
+
+    const unlockAllElements = useCallback(() => {
+        if (lockSafetyTimerRef.current) {
+            clearTimeout(lockSafetyTimerRef.current);
+            lockSafetyTimerRef.current = null;
+        }
+        lockedElementsRef.current.forEach((el) => {
+            el.removeAttribute('data-locked');
+            el.removeAttribute('aria-disabled');
+        });
+        lockedElementsRef.current.clear();
+    }, []);
+
+    const lockLastClicked = useCallback(() => {
+        const el = lastClickedRef.current;
+        if (!el) return;
+
+        el.setAttribute('data-locked', 'true');
+        el.setAttribute('aria-disabled', 'true');
+        lockedElementsRef.current.add(el);
+
+        if (lockSafetyTimerRef.current) {
+            clearTimeout(lockSafetyTimerRef.current);
+        }
+        // Safety fallback so an element can never stay permanently locked
+        lockSafetyTimerRef.current = setTimeout(() => {
+            unlockAllElements();
+        }, 15000);
+    }, [unlockAllElements]);
 
     const startLoading = useCallback(() => {
+        lockLastClicked();
         setPendingCount((count) => count + 1);
-    }, []);
+    }, [lockLastClicked]);
 
     const stopLoading = useCallback(() => {
         setPendingCount((count) => Math.max(0, count - 1));
@@ -55,8 +89,8 @@ export const LoadingProvider = ({ children }) => {
         setRouteLoading(false);
     }, [pathname]);
 
-    // Show top progress bar immediately on internal link clicks
-    // and temporarily lock clicked links/submit buttons to prevent spam clicks
+    // Track every clicked button/link and lock it for the entire duration of
+    // any API request or route transition it triggers (unlocks when done/failed)
     useEffect(() => {
         const handleClick = (event) => {
             if (
@@ -70,7 +104,7 @@ export const LoadingProvider = ({ children }) => {
                 return;
             }
 
-            // Anti-spam lock for already-locked elements
+            // Block clicks on already-locked elements
             const lockedEl = event.target.closest('[data-locked="true"]');
             if (lockedEl) {
                 event.preventDefault();
@@ -78,16 +112,20 @@ export const LoadingProvider = ({ children }) => {
                 return;
             }
 
-            // Temporarily dim & block submit buttons right after one click
-            // (let React handle the actual form submission first before locking!)
-            const submitBtn = event.target.closest('button[type="submit"]');
-            if (submitBtn && !submitBtn.disabled) {
-                setTimeout(() => {
-                    submitBtn.setAttribute('data-locked', 'true');
-                    setTimeout(() => {
-                        submitBtn.removeAttribute('data-locked');
-                    }, 900);
-                }, 0);
+            // Remember the clicked button so if an API request starts right after,
+            // we dim & lock that exact button until the request finishes or fails.
+            // (If no request starts within 250ms, e.g. UI toggles, it stays unlocked.)
+            const btn = event.target.closest('button');
+            if (btn && !btn.disabled) {
+                lastClickedRef.current = btn;
+                if (lastClickedTimerRef.current) {
+                    clearTimeout(lastClickedTimerRef.current);
+                }
+                lastClickedTimerRef.current = setTimeout(() => {
+                    if (lastClickedRef.current === btn) {
+                        lastClickedRef.current = null;
+                    }
+                }, 250);
             }
 
             const anchor = event.target.closest('a');
@@ -115,11 +153,11 @@ export const LoadingProvider = ({ children }) => {
                     return;
                 }
 
-                // Dim & lock clicked link briefly to prevent spam navigation
+                // Lock clicked link until the new route finishes loading
                 anchor.setAttribute('data-locked', 'true');
-                setTimeout(() => {
-                    anchor.removeAttribute('data-locked');
-                }, 900);
+                anchor.setAttribute('aria-disabled', 'true');
+                lockedElementsRef.current.add(anchor);
+                lastClickedRef.current = anchor;
 
                 setRouteLoading(true);
                 clearRouteTimer();
@@ -135,10 +173,26 @@ export const LoadingProvider = ({ children }) => {
         return () => {
             document.removeEventListener('click', handleClick, true);
             clearRouteTimer();
+            if (lastClickedTimerRef.current) {
+                clearTimeout(lastClickedTimerRef.current);
+            }
+            unlockAllElements();
         };
-    }, []);
+    }, [unlockAllElements]);
 
     const isLoading = pendingCount > 0 || routeLoading;
+
+    // Reflect global busy state on <body> and unlock all clicked elements once done/failed
+    useEffect(() => {
+        if (typeof document === 'undefined') return;
+
+        if (isLoading) {
+            document.body.setAttribute('data-request-busy', 'true');
+        } else {
+            document.body.removeAttribute('data-request-busy');
+            unlockAllElements();
+        }
+    }, [isLoading, unlockAllElements]);
 
     return (
         <LoadingContext.Provider value={{ isLoading, startLoading, stopLoading }}>

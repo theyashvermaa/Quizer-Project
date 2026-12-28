@@ -269,16 +269,16 @@ export default function NewQuizPage() {
                         </p>
                         <h1 className="text-3xl font-bold tracking-tight">Create a New Quiz</h1>
                         <p className="text-fg-muted text-sm mt-2">
-                            A unique access code is auto-generated once you save. Quizzes start as drafts until you publish them.
+                            A Unique Access Code Is Auto-Generated Once You Save. Quizzes Start As Drafts Until You Publish Them.
                         </p>
                     </motion.div>
 
                     {!loadingGroups && groups.length === 0 ? (
                         <div className="bg-surface/90 backdrop-blur-md border border-border rounded-2xl p-10 text-center">
                             <Users size={36} className="mx-auto text-accent mb-3" />
-                            <h2 className="text-lg font-semibold">Create a group first</h2>
+                            <h2 className="text-lg font-semibold">Create A Group First</h2>
                             <p className="text-sm text-fg-muted mt-1 mb-5">
-                                Every quiz must be assigned to a group of students.
+                                Every Quiz Must Be Assigned To A Group Of Students.
                             </p>
                             <Link
                                 href="/admin/groups"

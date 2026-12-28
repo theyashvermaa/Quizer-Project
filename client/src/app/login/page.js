@@ -10,6 +10,7 @@ import { useAuth } from '@/context/AuthContext';
 import InteractiveBackground from '@/components/InteractiveBackground';
 import Navbar from '@/components/Navbar';
 import PasswordInput from '@/components/PasswordInput';
+import BrandLogo from '@/components/BrandLogo';
 
 export default function LoginPage() {
 
@@ -69,12 +70,15 @@ export default function LoginPage() {
 
                 {/* Heading */}
                 <div className="text-center mb-8">
+                    <div className="flex justify-center mb-3">
+                        <BrandLogo size={54} />
+                    </div>
                     <h1 className="text-3xl font-bold tracking-tight">
                         Welcome Back
                     </h1>
 
                     <p className="text-fg-muted mt-2 text-sm">
-                        Sign in to continue to Quizer
+                        Sign In To Continue To Quizer
                     </p>
                 </div>
 

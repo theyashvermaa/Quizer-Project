@@ -9,25 +9,26 @@ import { useAuth } from '@/context/AuthContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import InteractiveBackground from '@/components/InteractiveBackground';
 import Navbar from '@/components/Navbar';
+import OnboardingTour from '@/components/OnboardingTour';
 
 const ADMIN_ROLES = ['admin'];
 
 const adminFeatures = [
     {
         title: 'Groups',
-        description: 'Create and manage student groups, invite members, and organize your classrooms.',
+        description: 'Create And Manage Student Groups, Invite Members, And Organize Your Classrooms.',
         icon: Users,
         href: '/admin/groups'
     },
     {
         title: 'Quizzes',
-        description: 'Create quizzes, assign them to groups, and manage deadlines and results.',
+        description: 'Create Quizzes, Assign Them To Groups, And Manage Deadlines And Results.',
         icon: ClipboardList,
         href: '/admin/quizzes'
     },
     {
         title: 'Live Proctoring & Analytics',
-        description: 'Monitor quiz activity and analyze student performance and attempts.',
+        description: 'Monitor Quiz Activity And Analyze Student Performance And Attempts.',
         icon: Activity,
         href: '/admin/quizzes'
     }
@@ -50,17 +51,23 @@ export default function AdminDashboard() {
                         transition={{ duration: 0.45 }}
                         className="bg-surface/90 backdrop-blur-md border border-border rounded-2xl shadow-xl p-8 mb-10"
                     >
-                        <p className="text-sm text-accent font-semibold mb-2">
-                            ADMIN DASHBOARD
-                        </p>
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                            <div>
+                                <p className="text-sm text-accent font-semibold mb-2">
+                                    ADMIN DASHBOARD
+                                </p>
 
-                        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
-                            Welcome back, {user?.name}!
-                        </h1>
+                                <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
+                                    Welcome Back, {user?.name}!
+                                </h1>
 
-                        <p className="text-fg-muted mt-3">
-                            Manage your groups, create quizzes, and track student performance from one place.
-                        </p>
+                                <p className="text-fg-muted mt-3">
+                                    Manage Your Groups, Create Quizzes, And Track Student Performance From One Place.
+                                </p>
+                            </div>
+
+                            <OnboardingTour role="admin" userId={user?.id || user?._id} />
+                        </div>
                     </motion.div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

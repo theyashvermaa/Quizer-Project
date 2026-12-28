@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
-import { Camera, Mic, AlertTriangle, RefreshCw } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Camera, Mic, AlertTriangle, RefreshCw, GripHorizontal } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
 
 const SOCKET_URL = (
@@ -21,6 +22,7 @@ const StudentProctor = ({ quizId, attemptId }) => {
     const [errorMessage, setErrorMessage] = useState('');
 
     const videoRef = useRef(null);
+    const constraintsRef = useRef(null);
     const streamRef = useRef(null);
     const socketRef = useRef(null);
     const peersRef = useRef(new Map());
@@ -249,20 +251,39 @@ const StudentProctor = ({ quizId, attemptId }) => {
         );
     }
 
-    // Compact muted floating self-preview
+    // Compact muted draggable floating self-preview (PiP)
     return (
-        <div className="fixed bottom-4 left-4 z-30 w-44 rounded-xl overflow-hidden border-2 border-primary/60 bg-black shadow-2xl">
-            <video
-                ref={videoRef}
-                autoPlay
-                muted
-                playsInline
-                className="w-full h-28 object-cover -scale-x-100"
-            />
-            <div className="absolute top-1.5 left-1.5 flex items-center gap-1.5 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white">
-                <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-                PROCTORING
-            </div>
+        <div
+            ref={constraintsRef}
+            className="fixed inset-2 z-30 pointer-events-none"
+        >
+            <motion.div
+                drag
+                dragMomentum={false}
+                dragElastic={0}
+                dragConstraints={constraintsRef}
+                whileDrag={{ scale: 1.04 }}
+                className="pointer-events-auto absolute bottom-2 left-2 w-44 rounded-xl overflow-hidden border-2 border-primary/70 bg-black shadow-2xl cursor-grab active:cursor-grabbing select-none touch-none"
+            >
+                <video
+                    ref={videoRef}
+                    autoPlay
+                    muted
+                    playsInline
+                    draggable={false}
+                    className="w-full h-28 object-cover -scale-x-100 pointer-events-none"
+                />
+                <div className="absolute top-1.5 left-1.5 flex items-center gap-1.5 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-bold text-white">
+                    <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+                    PROCTORING
+                </div>
+                <div
+                    title="Drag to move"
+                    className="absolute top-1.5 right-1.5 rounded-full bg-black/65 p-1 text-white/80"
+                >
+                    <GripHorizontal size={12} />
+                </div>
+            </motion.div>
         </div>
     );
 };

@@ -73,7 +73,7 @@ export default function StudentAttemptsPage() {
                         </p>
                         <h1 className="text-3xl font-bold tracking-tight">My Attempts</h1>
                         <p className="text-fg-muted text-sm mt-2">
-                            Track your completed, in-progress, and past assessments. Scores appear when released by your instructor.
+                            Track Your Completed, In-Progress, And Past Assessments. Scores Appear When Released By Your Instructor.
                         </p>
                     </motion.div>
 
@@ -88,9 +88,9 @@ export default function StudentAttemptsPage() {
                     ) : attempts.length === 0 ? (
                         <div className="bg-surface/80 backdrop-blur-md border border-border rounded-2xl p-12 text-center">
                             <FileCheck size={38} className="mx-auto text-accent mb-3" />
-                            <h2 className="text-lg font-semibold">No attempts yet</h2>
+                            <h2 className="text-lg font-semibold">No Attempts Yet</h2>
                             <p className="text-sm text-fg-muted mt-1 mb-5">
-                                Head over to Assigned Quizzes to attempt your first test!
+                                Head Over To Assigned Quizzes To Attempt Your First Test!
                             </p>
                             <Link
                                 href="/student/quizzes"

@@ -299,7 +299,7 @@ export default function LiveProctorPage() {
                                 {quizTitle}
                             </h1>
                             <p className="text-sm text-fg-muted mt-1">
-                                Feeds start muted to prevent echo. Click the speaker icon on any tile to listen in.
+                                Feeds Start Muted To Prevent Echo. Click The Speaker Icon On Any Tile To Listen In.
                             </p>
                         </div>
 
@@ -320,9 +320,9 @@ export default function LiveProctorPage() {
                     {students.length === 0 ? (
                         <div className="bg-surface/80 backdrop-blur-md border border-border rounded-2xl p-14 text-center space-y-3">
                             <Video size={42} className="mx-auto text-accent opacity-80" />
-                            <h2 className="text-lg font-bold">Waiting for students to join...</h2>
+                            <h2 className="text-lg font-bold">Waiting For Students To Join...</h2>
                             <p className="text-sm text-fg-muted max-w-md mx-auto">
-                                Live camera and microphone feeds will appear here automatically the moment students start this quiz and grant camera permission.
+                                Live Camera And Microphone Feeds Will Appear Here Automatically The Moment Students Start This Quiz And Grant Camera Permission.
                             </p>
                         </div>
                     ) : (

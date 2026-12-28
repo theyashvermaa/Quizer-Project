@@ -9,25 +9,26 @@ import { useAuth } from '@/context/AuthContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import InteractiveBackground from '@/components/InteractiveBackground';
 import Navbar from '@/components/Navbar';
+import OnboardingTour from '@/components/OnboardingTour';
 
 const STUDENT_ROLES = ['student'];
 
 const studentFeatures = [
     {
         title: 'Join a Group',
-        description: 'Join your classroom or learning group using an invite code shared by your admin.',
+        description: 'Join Your Classroom Or Learning Group Using An Invite Code Shared By Your Admin.',
         icon: Users,
         href: '/student/groups'
     },
     {
         title: 'Assigned Quizzes',
-        description: 'View your assigned quizzes, check deadlines, and attempt available assessments.',
+        description: 'View Your Assigned Quizzes, Check Deadlines, And Attempt Available Assessments.',
         icon: ClipboardList,
         href: '/student/quizzes'
     },
     {
         title: 'My Attempts',
-        description: 'Review your previous quiz attempts and track your learning progress.',
+        description: 'Review Your Previous Quiz Attempts And Track Your Learning Progress.',
         icon: FileCheck,
         href: '/student/quizzes'
     }
@@ -50,17 +51,23 @@ export default function StudentDashboard() {
                         transition={{ duration: 0.45 }}
                         className="bg-surface/90 backdrop-blur-md border border-border rounded-2xl shadow-xl p-8 mb-10"
                     >
-                        <p className="text-sm text-accent font-semibold mb-2">
-                            STUDENT DASHBOARD
-                        </p>
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                            <div>
+                                <p className="text-sm text-accent font-semibold mb-2">
+                                    STUDENT DASHBOARD
+                                </p>
 
-                        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
-                            Welcome, {user?.name}!
-                        </h1>
+                                <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
+                                    Welcome, {user?.name}!
+                                </h1>
 
-                        <p className="text-fg-muted mt-3">
-                            Your learning journey starts here. Join groups, complete quizzes, and track your progress.
-                        </p>
+                                <p className="text-fg-muted mt-3">
+                                    Your Learning Journey Starts Here. Join Groups, Complete Quizzes, And Track Your Progress.
+                                </p>
+                            </div>
+
+                            <OnboardingTour role="student" userId={user?.id || user?._id} />
+                        </div>
                     </motion.div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

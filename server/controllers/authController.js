@@ -16,7 +16,7 @@ const generateToken = (id) =>{
 const register = async(req, res) => {
     try {
         // DESTRUCTURE/EXTRACT THE USER'S PROPERTIES
-        const {name, email, password} = req.body;
+        const {name, email, password, role} = req.body || {};
 
         // IF ANY PROPERTY IS MISSING, SEND ERROR MESSAGE
         if(typeof name !== 'string' || !name.trim() ||
@@ -50,11 +50,21 @@ const register = async(req, res) => {
             });
         }
 
+        const allowedRoles = ['student', 'admin'];
+        const selectedRole = role === undefined ? 'student' : role;
+        if(!allowedRoles.includes(selectedRole)){
+            return res.status(400).json({
+                success: false,
+                message: "Role must be either 'student' or 'admin'."
+            });
+        }
+
         // CREATING USER ACCOUNT IN DB
         const user = await User.create({
             name: name.trim(),
             email: normalizedEmail,
-            password
+            password,
+            role: selectedRole
         });
 
         // MONGODB (using Mongoose) WILL GENERATE UNIQUE ID FOR EACH USER IN DB,

@@ -1,12 +1,21 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import BrandLogo from '@/components/BrandLogo';
 
 const OPTIONS = ['A', 'B', 'C', 'D'];
 
 const QuizLoader = ({ label = 'Loading...', fullScreen = false }) => {
     const content = (
         <div className="flex flex-col items-center justify-center gap-4 py-12">
+            {/* Subtle pulsing brand mark */}
+            <motion.div
+                animate={{ scale: [1, 1.06, 1] }}
+                transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+            >
+                <BrandLogo size={52} />
+            </motion.div>
+
             {/* Animated MCQ Option Tiles */}
             <div className="flex items-center gap-2.5">
                 {OPTIONS.map((letter, index) => (

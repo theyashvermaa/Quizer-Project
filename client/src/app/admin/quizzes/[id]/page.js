@@ -349,7 +349,7 @@ export default function AdminQuizDetailPage() {
                                     </p>
                                     <p className="text-3xl font-bold mt-1">{avgScore}</p>
                                     <p className="text-[11px] text-fg-muted mt-1">
-                                        Excludes disqualified attempts
+                                        Excludes Disqualified Attempts
                                     </p>
                                 </div>
                                 <div className="bg-surface/90 backdrop-blur-md border border-border rounded-2xl p-5 shadow-md">
@@ -451,7 +451,7 @@ export default function AdminQuizDetailPage() {
                                             Performance Analytics
                                         </h2>
                                         <p className="text-xs text-fg-muted mt-0.5">
-                                            Participation rate, score distribution, and per-question unanswered &amp; accuracy breakdown.
+                                            Participation Rate, Score Distribution, And Per-Question Unanswered &amp; Accuracy Breakdown.
                                         </p>
                                     </div>
 
@@ -636,7 +636,7 @@ export default function AdminQuizDetailPage() {
                                             {questions !== null ? ` (${questions.length})` : ''}
                                         </h2>
                                         <p className="text-xs text-fg-muted mt-0.5">
-                                            Loaded on demand to keep this dashboard fast.
+                                            Loaded On Demand To Keep This Dashboard Fast.
                                         </p>
                                     </div>
 

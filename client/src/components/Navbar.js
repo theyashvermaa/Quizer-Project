@@ -28,35 +28,39 @@ import BrandLogo from '@/components/BrandLogo';
 const getNavLinks = (user) => {
     if (!user) {
         return [
-            { label: 'Home', href: '/' },
-            { label: 'About', href: '/about' },
-            { label: 'Contact', href: '/contact' },
+            { label: 'Home', href: '/#home', section: 'home' },
+            { label: 'About', href: '/#about', section: 'about' },
+            { label: 'Contact', href: '/#contact', section: 'contact' },
         ];
     }
 
     if (user.role === 'admin') {
         return [
-            { label: 'Home', href: '/' },
+            { label: 'Home', href: '/#home', section: 'home' },
             { label: 'Dashboard', href: '/admin' },
             { label: 'Groups', href: '/admin/groups' },
             { label: 'Quizzes', href: '/admin/quizzes' },
-            { label: 'About', href: '/about' },
-            { label: 'Contact', href: '/contact' },
+            { label: 'About', href: '/#about', section: 'about' },
+            { label: 'Contact', href: '/#contact', section: 'contact' },
         ];
     }
 
     return [
-        { label: 'Home', href: '/' },
+        { label: 'Home', href: '/#home', section: 'home' },
         { label: 'Dashboard', href: '/student' },
         { label: 'My Groups', href: '/student/groups' },
         { label: 'Quizzes', href: '/student/quizzes' },
-        { label: 'About', href: '/about' },
-        { label: 'Contact', href: '/contact' },
+        { label: 'About', href: '/#about', section: 'about' },
+        { label: 'Contact', href: '/#contact', section: 'contact' },
     ];
 };
 
-const isActiveRoute = (pathname, href) => {
-    if (href === '/' || href === '/admin' || href === '/student') {
+const isActiveRoute = (pathname, link, activeSection) => {
+    if (link.section) {
+        return pathname === '/' && activeSection === link.section;
+    }
+    const href = link.href;
+    if (href === '/admin' || href === '/student') {
         return pathname === href;
     }
     if (href === '/student/quizzes' && pathname.startsWith('/student/attempts')) {
@@ -75,11 +79,57 @@ const Navbar = () => {
     const [mobileOpen, setMobileOpen] = useState(false);
     const [profileOpen, setProfileOpen] = useState(false);
     const [notifOpen, setNotifOpen] = useState(false);
+    const [activeSection, setActiveSection] = useState('home');
     const profileRef = useRef(null);
     const notifRef = useRef(null);
 
     const navLinks = getNavLinks(user);
     const initial = user?.name?.trim()?.charAt(0)?.toUpperCase() || 'U';
+
+    // Track which SPA section is currently in view when on "/"
+    useEffect(() => {
+        if (pathname !== '/') return;
+
+        const sectionIds = ['home', 'about', 'contact'];
+        const elements = sectionIds
+            .map((id) => document.getElementById(id))
+            .filter(Boolean);
+
+        if (elements.length === 0) return;
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                const visible = entries
+                    .filter((entry) => entry.isIntersecting)
+                    .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+
+                if (visible.length > 0) {
+                    setActiveSection(visible[0].target.id);
+                }
+            },
+            {
+                rootMargin: '-25% 0px -45% 0px',
+                threshold: [0.1, 0.35, 0.6],
+            }
+        );
+
+        elements.forEach((el) => observer.observe(el));
+        return () => observer.disconnect();
+    }, [pathname]);
+
+    const handleSectionClick = (event, link) => {
+        if (!link.section || pathname !== '/') return;
+
+        event.preventDefault();
+        setMobileOpen(false);
+        setActiveSection(link.section);
+
+        const target = document.getElementById(link.section);
+        if (target) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            window.history.replaceState(null, '', `/#${link.section}`);
+        }
+    };
 
     // Close dropdowns on outside click or Escape
     useEffect(() => {
@@ -161,11 +211,12 @@ const Navbar = () => {
                 {/* Desktop Center Navigation Tabs */}
                 <div className="hidden lg:flex items-center gap-1 rounded-full border border-border bg-bg/60 p-1.5">
                     {navLinks.map((link) => {
-                        const active = isActiveRoute(pathname, link.href);
+                        const active = isActiveRoute(pathname, link, activeSection);
                         return (
                             <Link
                                 key={link.href}
                                 href={link.href}
+                                onClick={(e) => handleSectionClick(e, link)}
                                 className={`whitespace-nowrap px-3.5 py-1.5 rounded-full text-sm font-semibold transition ${
                                     active
                                         ? 'bg-primary text-[#2b1d12] shadow-sm'
@@ -404,12 +455,15 @@ const Navbar = () => {
                     >
                         <div className="px-6 py-4 space-y-2">
                             {navLinks.map((link) => {
-                                const active = isActiveRoute(pathname, link.href);
+                                const active = isActiveRoute(pathname, link, activeSection);
                                 return (
                                     <Link
                                         key={link.href}
                                         href={link.href}
-                                        onClick={() => setMobileOpen(false)}
+                                        onClick={(e) => {
+                                            handleSectionClick(e, link);
+                                            setMobileOpen(false);
+                                        }}
                                         className={`block px-4 py-2.5 rounded-xl text-sm font-semibold transition ${
                                             active
                                                 ? 'bg-primary text-[#2b1d12]'

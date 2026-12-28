@@ -85,7 +85,7 @@ export default function StudentGroupsPage() {
                         </p>
                         <h1 className="text-3xl font-bold tracking-tight">Join a Group</h1>
                         <p className="text-fg-muted text-sm mt-2">
-                            Enter the invite code shared by your instructor to join a classroom or batch.
+                            Enter The Invite Code Shared By Your Instructor To Join A Classroom Or Batch.
                         </p>
 
                         <form
@@ -147,9 +147,9 @@ export default function StudentGroupsPage() {
                     ) : groups.length === 0 ? (
                         <div className="bg-surface/80 backdrop-blur-md border border-border rounded-2xl p-12 text-center">
                             <Users size={36} className="mx-auto text-accent mb-3" />
-                            <h3 className="text-lg font-semibold">You haven&apos;t joined any groups yet</h3>
+                            <h3 className="text-lg font-semibold">You Haven&apos;t Joined Any Groups Yet</h3>
                             <p className="text-sm text-fg-muted mt-1">
-                                Ask your instructor for an invite code and enter it above.
+                                Ask Your Instructor For An Invite Code And Enter It Above.
                             </p>
                         </div>
                     ) : (

@@ -190,7 +190,7 @@ export default function StudentQuizzesPage() {
                             </p>
                             <h1 className="text-3xl font-bold tracking-tight">My Quizzes</h1>
                             <p className="text-fg-muted text-sm mt-2">
-                                Start new quizzes from your joined groups or review quizzes you have already attempted.
+                                Start New Quizzes From Your Joined Groups Or Review Quizzes You Have Already Attempted.
                             </p>
                         </motion.div>
                     </div>
@@ -218,9 +218,9 @@ export default function StudentQuizzesPage() {
                                 {activeQuizzes.length === 0 ? (
                                     <div className="bg-surface/80 backdrop-blur-md border border-border rounded-2xl p-10 text-center">
                                         <ClipboardList size={34} className="mx-auto text-accent mb-3" />
-                                        <h3 className="text-base font-semibold">No new quizzes right now</h3>
+                                        <h3 className="text-base font-semibold">No New Quizzes Right Now</h3>
                                         <p className="text-sm text-fg-muted mt-1 mb-4">
-                                            New published quizzes from your joined groups will appear here.
+                                            New Published Quizzes From Your Joined Groups Will Appear Here.
                                         </p>
                                         <Link
                                             href="/student/groups"

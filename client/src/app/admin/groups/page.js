@@ -92,7 +92,7 @@ export default function AdminGroupsPage() {
                         </p>
                         <h1 className="text-3xl font-bold tracking-tight">Your Groups</h1>
                         <p className="text-fg-muted text-sm mt-2">
-                            Create classrooms or batches, share their invite code, and manage members.
+                            Create Classrooms Or Batches, Share Their Invite Code, And Manage Members.
                         </p>
 
                         <form
@@ -158,9 +158,9 @@ export default function AdminGroupsPage() {
                     ) : groups.length === 0 ? (
                         <div className="bg-surface/80 backdrop-blur-md border border-border rounded-2xl p-12 text-center">
                             <Users size={36} className="mx-auto text-accent mb-3" />
-                            <h2 className="text-lg font-semibold">No groups yet</h2>
+                            <h2 className="text-lg font-semibold">No Groups Yet</h2>
                             <p className="text-sm text-fg-muted mt-1">
-                                Create your first group above to get an invite code for students.
+                                Create Your First Group Above To Get An Invite Code For Students.
                             </p>
                         </div>
                     ) : (

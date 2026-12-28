@@ -63,12 +63,13 @@ export const AuthProvider = ({ children }) => {
     };
 
     // Register new user
-    const register = async (name, email, password) => {
+    const register = async (name, email, password, role = 'student') => {
 
         const res = await api.post('/auth/register', {
             name,
             email,
-            password
+            password,
+            role
         });
 
         localStorage.setItem('token', res.data.token);
