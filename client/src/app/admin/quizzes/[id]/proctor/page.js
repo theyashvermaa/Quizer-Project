@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
@@ -17,6 +17,7 @@ import { useNotifications } from '@/context/NotificationContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import InteractiveBackground from '@/components/InteractiveBackground';
 import Navbar from '@/components/Navbar';
+import { PageSkeleton } from '@/components/Skeleton';
 
 const ADMIN_ROLES = ['admin'];
 
@@ -96,7 +97,7 @@ function StudentVideoTile({ student, stream }) {
     );
 }
 
-export default function LiveProctorPage() {
+function LiveProctorContent() {
     const { id: quizId } = useParams();
     const { socket } = useNotifications();
 
@@ -339,5 +340,13 @@ export default function LiveProctorPage() {
                 </section>
             </main>
         </ProtectedRoute>
+    );
+}
+
+export default function LiveProctorPage() {
+    return (
+        <Suspense fallback={<PageSkeleton />}>
+            <LiveProctorContent />
+        </Suspense>
     );
 }

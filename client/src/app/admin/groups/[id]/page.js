@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -10,11 +10,11 @@ import api from '@/lib/api';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import InteractiveBackground from '@/components/InteractiveBackground';
 import Navbar from '@/components/Navbar';
-import { DetailSkeleton } from '@/components/Skeleton';
+import { DetailSkeleton, PageSkeleton } from '@/components/Skeleton';
 
 const ADMIN_ROLES = ['admin'];
 
-export default function AdminGroupDetailPage() {
+function AdminGroupDetailContent() {
     const { id } = useParams();
 
     const [group, setGroup] = useState(null);
@@ -205,5 +205,13 @@ export default function AdminGroupDetailPage() {
                 </section>
             </main>
         </ProtectedRoute>
+    );
+}
+
+export default function AdminGroupDetailPage() {
+    return (
+        <Suspense fallback={<PageSkeleton />}>
+            <AdminGroupDetailContent />
+        </Suspense>
     );
 }

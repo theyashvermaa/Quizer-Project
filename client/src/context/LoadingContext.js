@@ -1,6 +1,7 @@
 'use client';
 
 import {
+    Suspense,
     createContext,
     useCallback,
     useContext,
@@ -16,8 +17,17 @@ import { CardGridSkeleton, SkeletonBlock } from '@/components/Skeleton';
 
 const LoadingContext = createContext(null);
 
-export const LoadingProvider = ({ children }) => {
+const RouteChangeListener = ({ onRouteChange }) => {
     const pathname = usePathname();
+
+    useEffect(() => {
+        onRouteChange();
+    }, [pathname, onRouteChange]);
+
+    return null;
+};
+
+export const LoadingProvider = ({ children }) => {
     const [pendingCount, setPendingCount] = useState(0);
     const [routeLoading, setRouteLoading] = useState(false);
     const safetyTimerRef = useRef(null);
@@ -84,10 +94,10 @@ export const LoadingProvider = ({ children }) => {
     }, [startLoading, stopLoading]);
 
     // Clear route progress bar as soon as the new pathname renders
-    useEffect(() => {
+    const handleRouteChange = useCallback(() => {
         clearRouteTimer();
         setRouteLoading(false);
-    }, [pathname]);
+    }, []);
 
     // Track every clicked button/link and lock it for the entire duration of
     // any API request or route transition it triggers (unlocks when done/failed)
@@ -196,6 +206,10 @@ export const LoadingProvider = ({ children }) => {
 
     return (
         <LoadingContext.Provider value={{ isLoading, startLoading, stopLoading }}>
+            <Suspense fallback={null}>
+                <RouteChangeListener onRouteChange={handleRouteChange} />
+            </Suspense>
+
             {/* Non-blocking instant golden progress bar */}
             <AnimatePresence>
                 {isLoading && (

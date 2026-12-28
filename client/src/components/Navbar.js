@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -69,7 +69,7 @@ const isActiveRoute = (pathname, link, activeSection) => {
     return pathname === href || pathname.startsWith(`${href}/`);
 };
 
-const Navbar = () => {
+const NavbarContent = () => {
     const { user, logout } = useAuth();
     const { theme, toggleTheme } = useTheme();
     const { notifications, unreadCount, markAllRead, clearNotifications } = useNotifications();
@@ -554,5 +554,18 @@ const Navbar = () => {
         </nav>
     );
 };
+
+const Navbar = () => (
+    <Suspense
+        fallback={
+            <nav
+                className="sticky top-0 z-30 h-[86px] w-full border-b border-border/60 bg-surface/80 backdrop-blur-md"
+                aria-hidden="true"
+            />
+        }
+    >
+        <NavbarContent />
+    </Suspense>
+);
 
 export default Navbar;

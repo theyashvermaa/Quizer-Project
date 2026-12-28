@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -25,7 +25,7 @@ import api from '@/lib/api';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import InteractiveBackground from '@/components/InteractiveBackground';
 import Navbar from '@/components/Navbar';
-import { DetailSkeleton } from '@/components/Skeleton';
+import { DetailSkeleton, PageSkeleton } from '@/components/Skeleton';
 
 const ADMIN_ROLES = ['admin'];
 
@@ -35,7 +35,7 @@ const STATUS_STYLES = {
     disqualified: 'bg-red-500/15 text-red-600 border-red-500/30',
 };
 
-export default function AdminQuizDetailPage() {
+function AdminQuizDetailContent() {
     const { id } = useParams();
     const router = useRouter();
 
@@ -733,5 +733,13 @@ export default function AdminQuizDetailPage() {
                 </section>
             </main>
         </ProtectedRoute>
+    );
+}
+
+export default function AdminQuizDetailPage() {
+    return (
+        <Suspense fallback={<PageSkeleton />}>
+            <AdminQuizDetailContent />
+        </Suspense>
     );
 }

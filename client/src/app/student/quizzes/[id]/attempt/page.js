@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
@@ -29,6 +29,7 @@ import ThemeToggle from '@/components/ThemeToggle';
 import QuizLoader from '@/components/QuizLoader';
 import StudentProctor from '@/components/StudentProctor';
 import BrandLogo from '@/components/BrandLogo';
+import { PageSkeleton } from '@/components/Skeleton';
 
 const STUDENT_ROLES = ['student'];
 
@@ -42,7 +43,7 @@ const formatRemaining = (seconds) => {
     return hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
 };
 
-export default function QuizAttemptPage() {
+function QuizAttemptContent() {
     const { id: quizId } = useParams();
 
     const [attempt, setAttempt] = useState(null);
@@ -1201,5 +1202,13 @@ export default function QuizAttemptPage() {
                 )}
             </main>
         </ProtectedRoute>
+    );
+}
+
+export default function QuizAttemptPage() {
+    return (
+        <Suspense fallback={<PageSkeleton />}>
+            <QuizAttemptContent />
+        </Suspense>
     );
 }
