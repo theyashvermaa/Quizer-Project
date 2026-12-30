@@ -188,8 +188,8 @@ const HomeSPA = () => {
                         </h1>
 
                         <p className="mt-6 text-sm sm:text-base text-fg-muted max-w-lg mx-auto lg:mx-0 leading-relaxed">
-                            A Smarter Way To Create Quizzes, Manage Groups,
-                            And Evaluate Student Performance — All In One Place.
+                            A Free Online Quiz Maker For Schools, Teachers &amp; Teams — Create Timed Quizzes,
+                            Manage Classroom Groups, And Evaluate Student Performance With Live Proctoring.
                         </p>
 
                         {!authLoading && user && (
@@ -296,7 +296,7 @@ const HomeSPA = () => {
                         <div className="relative rounded-3xl overflow-hidden border-2 border-border shadow-2xl bg-surface aspect-[16/10]">
                             <Image
                                 src="/hero-student.jpg"
-                                alt="Student focused while solving a timed assessment"
+                                alt="Student taking a timed online quiz on Quizer"
                                 fill
                                 priority
                                 sizes="(max-width: 1024px) 100vw, 50vw"
